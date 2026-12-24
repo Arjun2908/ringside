@@ -99,6 +99,10 @@ Every chart has a hover or tap readout, and every chart except the Today dial ha
 
 The deprecated `tag` endpoint is not used; `enhanced_tag` replaces it.
 
+## iPhone app
+
+`ios/` holds a native iPhone app: the site in a full-screen shell, plus Home Screen and Lock Screen widgets written in SwiftUI. Widgets read one small summary from `/api/widget/summary` with a read-only key the app obtains after sign-in. See [ios/README.md](ios/README.md) for building it on a Mac or sending it to TestFlight from GitHub.
+
 ## How the numbers are made
 
 - **Normal range**: the mean and standard deviation of the 30 days before the day being judged. A day never counts toward its own baseline.
@@ -146,7 +150,7 @@ Built from Oura's published OpenAPI specification (v1.35) and documentation, and
 
 ```bash
 npm run dev         # local server, embedded database, sample data
-npm test            # 59 unit and integration tests (Vitest, in-memory Postgres)
+npm test            # 63 unit and integration tests (Vitest, in-memory Postgres)
 npm run typecheck
 npm run lint
 npm run build
