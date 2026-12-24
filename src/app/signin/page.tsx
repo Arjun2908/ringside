@@ -48,7 +48,7 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<R
           ) : null}
         </div>
       </div>
-      <p className="relative text-xs leading-relaxed text-ink-3">Sign-in goes through Oura; Ringside never sees your password and cannot change anything in your account. API access needs an active Oura Membership. Not affiliated with Oura.</p>
+      <p className="relative text-xs leading-relaxed text-ink-3">Sign-in goes through Oura; Ringside never sees your password and cannot change anything in your account. API access needs an active Oura Membership. Not affiliated with Oura. <a className="underline" href="/privacy">Privacy</a> and <a className="underline" href="/terms">terms</a>.</p>
     </main>
   );
 }

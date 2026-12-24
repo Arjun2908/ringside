@@ -2,6 +2,8 @@ import { env } from "../env";
 import { DOC_TYPES, type BatteryRow, type DocType, type HeartRateRow, type PersonalInfo, type RingConfigDoc } from "./types";
 
 export const OURA_AUTHORIZE_URL = "https://cloud.ouraring.com/oauth/authorize";
+/** Oura rejects requests with no User-Agent (403), and not every runtime sends one. */
+export const USER_AGENT = "Ringside/1.0";
 export const OURA_TOKEN_URL = "https://api.ouraring.com/oauth/token";
 const API = "https://api.ouraring.com";
 
@@ -38,7 +40,7 @@ export class OuraClient {
     const f = this.opts.fetch ?? fetch;
     const max = this.opts.maxRetries ?? 3;
     for (let attempt = 0; ; attempt++) {
-      const res = await f(url, { headers: { Authorization: `Bearer ${this.token}` }, cache: "no-store" });
+      const res = await f(url, { headers: { Authorization: `Bearer ${this.token}`, "User-Agent": USER_AGENT }, cache: "no-store" });
       if (res.ok) return (await res.json()) as T;
       const body = await res.text().catch(() => "");
       if (res.status === 429 && attempt < max) {
@@ -117,7 +119,7 @@ export type TokenResponse = { access_token: string; refresh_token?: string; expi
 async function tokenRequest(body: Record<string, string>, f: Fetcher = fetch): Promise<TokenResponse> {
   const res = await f(OURA_TOKEN_URL, {
     method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": USER_AGENT },
     body: new URLSearchParams({ ...body, client_id: env.ouraClientId ?? "", client_secret: env.ouraClientSecret ?? "" }),
     cache: "no-store",
   });
@@ -127,11 +129,13 @@ async function tokenRequest(body: Record<string, string>, f: Fetcher = fetch): P
 }
 
 export function authorizeUrl(redirectUri: string, state: string): string {
-  const u = new URL(OURA_AUTHORIZE_URL);
+  const u = new URL(process.env.OURA_AUTHORIZE_URL || OURA_AUTHORIZE_URL);
   u.searchParams.set("response_type", "code");
   u.searchParams.set("client_id", env.ouraClientId ?? "");
   u.searchParams.set("redirect_uri", redirectUri);
-  u.searchParams.set("scope", env.ouraScopes.join(" "));
+  // With no scope parameter Oura asks for every scope the application is registered for,
+  // which keeps this in step with the portal as Oura adds scopes (stress, heart health, ring).
+  if (env.ouraScopes.length) u.searchParams.set("scope", env.ouraScopes.join(" "));
   u.searchParams.set("state", state);
   return u.toString();
 }
@@ -148,7 +152,7 @@ export type WebhookSub = { id: string; callback_url: string; event_type: "create
 async function webhookRequest<T>(method: string, path: string, body?: unknown, f: Fetcher = fetch): Promise<T> {
   const res = await f(`${API}/v2/webhook/subscription${path}`, {
     method,
-    headers: { "x-client-id": env.ouraClientId ?? "", "x-client-secret": env.ouraClientSecret ?? "", "Content-Type": "application/json" },
+    headers: { "x-client-id": env.ouraClientId ?? "", "x-client-secret": env.ouraClientSecret ?? "", "Content-Type": "application/json", "User-Agent": USER_AGENT },
     body: body ? JSON.stringify(body) : undefined,
     cache: "no-store",
   });

@@ -49,7 +49,7 @@ export const env = {
   },
   get ouraScopes(): string[] {
     const s = process.env.OURA_SCOPES?.trim();
-    return (s ? s.split(/[\s,]+/) : ["email", "personal", "daily", "heartrate", "workout", "tag", "session", "spo2Daily"]).filter(Boolean);
+    return s ? s.split(/[\s,]+/).filter(Boolean) : [];
   },
   get ouraSandbox(): boolean {
     return process.env.OURA_SANDBOX === "1";

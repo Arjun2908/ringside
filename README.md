@@ -36,9 +36,10 @@ You need an Oura account with an **active Oura Membership** (Oura's API returns 
 
 1. **Create the Vercel project.** Import this repository in Vercel. Do not deploy yet, or let the first deploy fail; it needs the variables below.
 2. **Add a database.** In the Vercel project, add Postgres from the Marketplace (Neon works well). It sets `DATABASE_URL` for you. Tables are created automatically on first request.
-3. **Register an Oura API application** at https://cloud.ouraring.com/oauth/applications.
+3. **Register an Oura API application** at https://developer.ouraring.com (the older page at cloud.ouraring.com no longer accepts new applications).
+   - Website: `https://YOUR-DOMAIN`. Privacy policy: `https://YOUR-DOMAIN/privacy`. Terms: `https://YOUR-DOMAIN/terms`. Both pages ship with the app.
    - Redirect URI: `https://YOUR-DOMAIN/api/auth/callback` (must match exactly).
-   - Scopes: tick all of them (`email personal daily heartrate workout tag session spo2Daily`).
+   - Scopes: leave all of them ticked. The app requests whatever the application is registered for.
    - Copy the client ID and client secret.
 4. **Set environment variables** in Vercel (see `.env.example`):
 
