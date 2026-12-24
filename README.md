@@ -11,7 +11,7 @@ A personal analytics companion for Oura Ring data. It pulls your full history th
 
 It installs to an iPhone Home Screen as a web app. Dark by default, with a light theme and an auto setting under You.
 
-| Today | Body | Sleep |
+| Today | Works for any date through a week strip. Readiness as a large ring with sleep and activity beside it, each against your normal; observations; a grid of vitals; a timeline of sleep, workouts, moments and tags; Oura's bedtime window for tonight; every metric against your trailing normal |
 | --- | --- | --- |
 | ![Today](docs/screens/today-phone.png) | ![Body](docs/screens/body-phone.png) | ![Sleep](docs/screens/sleep-phone.png) |
 
@@ -75,11 +75,11 @@ Five tabs: **Today**, **Body**, **Insights**, **Together**, **You**.
 | Insights → Experiments | Before-and-after for changes you log, and the measured effect of every tag on the following night |
 | Insights → Journal | Ninety days of tags (with notes), workouts, moments and rest days in one timeline |
 | Insights → Records | Lifetime totals, streaks, personal records, year to date against last year, a twelve-month table |
-| Together | Two people side by side: shared time in bed, who turns in first, whose readiness leads, whether good and bad days coincide |
-| You → Ring | Battery now, drain per day, charging habits, time on the charger, ring hardware and firmware |
+| Together | Two people, opt-in per category: a shared read of the day, this morning side by side, a lights-out time that works for both, how one person's days go with the other's, shared streaks and records, head-to-head tallies, good days together, workouts done at the same time, nights side by side |
+| You → Ring | A 3D ring in your finish with the battery level as a halo, drain per day, charging habits, time on the charger, ring hardware and firmware |
 | You → Settings | Units, sleep need, step goal, sync status, CSV and JSON export, delete everything |
 
-Every chart has a hover or tap readout, and every chart except the Today dial has a table view. Line, bar, timing and hypnogram charts can also be stepped through with the arrow keys. Motion respects the reduced-motion setting.
+Every chart has a hover or tap readout and a table view. Explanations sit behind the small "i" beside each card's title. Line, bar, timing and hypnogram charts can also be stepped through with the arrow keys. Motion respects the reduced-motion setting.
 
 ### What each Oura API endpoint feeds
 
@@ -150,7 +150,7 @@ Built from Oura's published OpenAPI specification (v1.35) and documentation, and
 
 ```bash
 npm run dev         # local server, embedded database, sample data
-npm test            # 63 unit and integration tests (Vitest, in-memory Postgres)
+npm test            # 70 unit and integration tests (Vitest, in-memory Postgres)
 npm run typecheck
 npm run lint
 npm run build

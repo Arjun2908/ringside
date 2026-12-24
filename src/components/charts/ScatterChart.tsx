@@ -96,13 +96,13 @@ export function ScatterChart({
             {yt.map((t, i) => (
               <g key={t}>
                 <line x1={m.l} x2={m.l + iw} y1={y(t)} y2={y(t)} stroke="var(--grid)" />
-                <text x={m.l - 8} y={y(t)} dy="0.32em" textAnchor="end" fontSize={11} fill="var(--ink-2)" className="num">
+                <text x={m.l - 8} y={y(t)} dy="0.32em" textAnchor="end" fontSize={10.5} fill="var(--ink-3)" className="num">
                   {yl[i]}
                 </text>
               </g>
             ))}
             {xt.map((t) => (
-              <text key={t} x={x(t)} y={m.t + ih + 16} textAnchor="middle" fontSize={11} fill="var(--ink-2)" className="num">
+              <text key={t} x={x(t)} y={m.t + ih + 16} textAnchor="middle" fontSize={10.5} fill="var(--ink-3)" className="num">
                 {fmtAxis(xFmt, t)}
               </text>
             ))}

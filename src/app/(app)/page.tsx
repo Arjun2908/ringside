@@ -1,8 +1,7 @@
 import Link from "next/link";
-import { DayRing, DayRingKey } from "@/components/charts/DayRing";
 import { Hypnogram } from "@/components/charts/Hypnogram";
 import { SignalTable } from "@/components/Signals";
-import { BatteryChip, BedtimeCard, DayStrip, ScoreMeter, Timeline, VitalCard } from "@/components/today";
+import { BatteryChip, BedtimeCard, DayStrip, ScoreOrb, Timeline, VitalCard } from "@/components/today";
 import { Empty, Mark, Section } from "@/components/ui";
 import { circularStats, insightFeed, signalAt, sleepDebt } from "@/lib/analytics";
 import { fmtDayLong, fmtDuration, minuteOfDay } from "@/lib/dates";
@@ -46,8 +45,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<Re
   }
   if (hrv?.z != null && hrv.pct != null) bits.push(Math.abs(hrv.z) < 1 ? "HRV is in your normal range." : `HRV is ${Math.abs(Math.round(hrv.pct * 100))}% ${hrv.z < 0 ? "below" : "above"} your normal.`);
   const debt = sleepDebt(s, need)[i]?.debt ?? null;
-  const feed = insightFeed(s, units, need, i).slice(0, 5);
-  const nowMin = isToday ? minuteOfDay(view.tz) : null;
+  const feed = insightFeed(s, units, need, i).slice(0, 3);
   const hour = Math.floor(minuteOfDay(view.tz) / 60);
   const hello = hour < 5 ? "Still up" : hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
   const recentBed = circularStats(s.col("bedStart").slice(Math.max(0, i - 6), i + 1));
@@ -69,28 +67,36 @@ export default async function Today({ searchParams }: { searchParams: Promise<Re
       <DayStrip series={s} selected={day} />
 
       <div className="grid gap-3.5 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:gap-4">
-        <section className="card card-pad">
-          <DayRing sleep={detail.night} activity={detail.activity} heart={detail.heart} nowMin={nowMin}>
-            <div className="text-xs font-semibold text-ink-2">Asleep</div>
-            <div className="figure whitespace-nowrap text-[2.5rem] sm:text-[3rem]">{total != null ? fmtDuration(total) : "–"}</div>
-            <div className="mt-1.5 text-xs leading-tight text-ink-2">
-              need {fmtDuration(need)}
-              {debt != null && debt >= 30 ? <span className="block">{fmtDuration(debt)} owed</span> : null}
+        <section className="relative px-1 pt-3 pb-1">
+          <ScoreOrb series={s} index={i} metric="readiness" label="Readiness" href="/recovery" color="var(--c-recovery)" />
+          <div className="mx-auto -mt-3 grid max-w-[19rem] grid-cols-[1fr_auto_1fr] items-start gap-3">
+            <div className="mx-auto w-[4.9rem]">
+              <ScoreOrb series={s} index={i} metric="sleepScore" label="Sleep" href={`/sleep?range=30${dq}`} color="var(--c-sleep)" size="sm" />
             </div>
-          </DayRing>
-          <div className="mt-4">
-            <DayRingKey hasHeart={Boolean(detail.heart?.length)} />
+            <div className="w-[5.5rem]" aria-hidden />
+            <div className="mx-auto w-[4.9rem]">
+              <ScoreOrb series={s} index={i} metric="activityScore" label="Activity" href="/activity" color="var(--c-activity)" size="sm" />
+            </div>
           </div>
-          {bits.length ? <p className="dek mx-auto mt-4 text-center leading-snug">{bits.join(" ")}</p> : null}
-          {!isToday && isLatest ? <p className="mt-2 text-center text-xs text-ink-3">Last night has not synced yet. Opening the Oura app usually brings it over within a minute.</p> : null}
+          {bits.length ? <p className="dek mx-auto mt-5 max-w-[24rem] text-center text-[1.02rem] leading-snug">{bits.join(" ")}</p> : null}
+          {!isToday && isLatest ? <p className="mt-2 text-center text-xs text-ink-3">Last night has not synced yet. Opening the Oura app usually brings it over.</p> : null}
+          <dl className="card mt-5 grid grid-cols-3 divide-x divide-[var(--rule)] py-3.5 text-center">
+            <div>
+              <dt className="text-xs font-medium text-ink-2">Asleep</dt>
+              <dd className="figure-sm mt-1 text-[1.3rem]">{total != null ? fmtDuration(total) : "–"}</dd>
+            </div>
+            <div>
+              <dt className="text-xs font-medium text-ink-2">Your need</dt>
+              <dd className="figure-sm mt-1 text-[1.3rem]">{fmtDuration(need)}</dd>
+            </div>
+            <div>
+              <dt className="text-xs font-medium text-ink-2">Sleep debt</dt>
+              <dd className="figure-sm mt-1 text-[1.3rem]">{debt != null && debt >= 15 ? fmtDuration(debt) : "none"}</dd>
+            </div>
+          </dl>
         </section>
 
         <div className="flex min-w-0 flex-col gap-3.5 lg:gap-4">
-          <div className="grid grid-cols-3 gap-2.5">
-            <ScoreMeter series={s} index={i} metric="readiness" label="Readiness" href="/recovery" color="var(--c-recovery)" />
-            <ScoreMeter series={s} index={i} metric="sleepScore" label="Sleep" href={`/sleep?range=30${dq}`} color="var(--c-sleep)" />
-            <ScoreMeter series={s} index={i} metric="activityScore" label="Activity" href="/activity" color="var(--c-activity)" />
-          </div>
           {feed.length ? (
             <Section title="Worth knowing" flush>
               <ul className="px-2 pb-2">
@@ -100,7 +106,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<Re
                       <span className="mt-1"><Mark tone={f.tone} /></span>
                       <span className="min-w-0">
                         <span className="block font-semibold leading-snug">{f.title}</span>
-                        <span className="mt-0.5 block text-sm text-ink-2">{f.body}</span>
+                        <span className="mt-0.5 line-clamp-2 block text-sm text-ink-2">{f.body}</span>
                       </span>
                     </span>
                   );

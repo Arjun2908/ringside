@@ -79,13 +79,13 @@ export function Nav({ name }: { name: string }) {
         </div>
       </aside>
 
-      <nav className="fixed inset-x-0 bottom-0 z-40 px-3 lg:hidden" style={{ paddingBottom: "max(0.6rem, env(safe-area-inset-bottom))" }} aria-label="Sections">
-        <ul className="glass mx-auto grid max-w-md grid-cols-5 rounded-[26px] border border-rule p-1.5 shadow-[0_18px_40px_-12px_rgba(0,0,0,0.55)]">
+      <nav className="web-tabbar fixed inset-x-0 bottom-0 z-40 px-3 lg:hidden" style={{ paddingBottom: "max(0.6rem, env(safe-area-inset-bottom))" }} aria-label="Sections">
+        <ul className="liquid mx-auto grid max-w-md grid-cols-5 rounded-[30px] p-1.5">
           {TABS.map((t) => {
             const active = tabOn(t.match);
             return (
               <li key={t.href}>
-                <Link href={t.href} aria-current={active ? "page" : undefined} className={`flex flex-col items-center gap-0.5 rounded-[20px] py-1.5 text-[0.6875rem] font-semibold no-underline transition-colors ${active ? "bg-wash text-ink" : "text-ink-3"}`}>
+                <Link href={t.href} aria-current={active ? "page" : undefined} className={`flex flex-col items-center gap-0.5 rounded-[24px] py-1.5 text-[0.6875rem] font-semibold no-underline transition-colors ${active ? "liquid-on text-ink" : "text-ink-2"}`}>
                   <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={active ? 2 : 1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                     {ICONS[t.href]}
                   </svg>

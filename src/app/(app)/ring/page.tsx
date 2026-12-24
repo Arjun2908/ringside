@@ -1,5 +1,6 @@
 import { LineChart } from "@/components/charts/LineChart";
 import { BarChart } from "@/components/charts/BarChart";
+import { RingScene } from "@/components/ring/RingScene";
 import { Empty, PageHead, Section, Stat, StatRow } from "@/components/ui";
 import { mean } from "@/lib/analytics";
 import { fmtClock, fmtDay, fmtDuration } from "@/lib/dates";
@@ -17,6 +18,7 @@ export default async function Ring() {
   const view = await loadView(user);
   const [rings, battery] = await Promise.all([loadRaw<RingConfigDoc>(await getDb(), user.id, "ring_configuration"), loadBatteryStatus(user.id, view.today)]);
   const days = battery.days;
+  const current = rings.length ? rings[rings.length - 1] : null;
 
   // Walk the readings once: split into discharge runs and charging sessions.
   type Pt = { t: number; level: number; on: boolean; day: string; min: number };
@@ -47,14 +49,33 @@ export default async function Ring() {
 
   return (
     <>
-      <PageHead title="Ring" area="you" back={{ href: "/you", label: "You" }} dek={battery.level != null ? `Battery is at ${battery.level}%${battery.charging ? " and charging" : left != null ? `, about ${left >= 1 ? `${left.toFixed(1)} days` : fmtDuration(left * 1440)} at your usual drain` : ""}.` : "Battery readings appear here once your ring has synced."} />
+      <PageHead title="Ring" area="you" back={{ href: "/you", label: "You" }} />
+      <section className="relative">
+        <div className="ring-stage">
+          <RingScene finish={current ? `${current.design ?? ""} ${current.color ?? ""}` : null} level={battery.level} charging={battery.charging} className="absolute inset-0" />
+          <div className="ring-readout">
+            {battery.level != null ? (
+              <div className="count-up">
+                <div className="figure text-[3.4rem] leading-none">
+                  {battery.level}
+                  <span className="text-[1.6rem] text-ink-2">%</span>
+                </div>
+                <div className="mt-1 text-xs font-medium text-ink-2">{battery.charging ? "charging" : left != null ? `${left >= 1 ? `${left.toFixed(1)} days` : fmtDuration(left * 1440)} left` : "battery"}</div>
+              </div>
+            ) : null}
+          </div>
+        </div>
+        <div className="relative text-center">
+          <div className="font-display text-xl font-medium">{current ? ringModel(current) : "Your ring"}</div>
+          {current ? <div className="mt-0.5 text-sm text-ink-2">{[ringFinish(current), current.size != null ? `size ${current.size}` : null].filter(Boolean).join(", ")}</div> : null}
+        </div>
+      </section>
       {pts.length ? (
         <>
-          <StatRow>
-            <Stat label="Battery now" value={`${battery.level}%`} sub={battery.charging ? "on the charger" : left != null ? `about ${left.toFixed(1)} days left` : undefined} tone={battery.level != null && battery.level <= 20 && !battery.charging ? "watch" : undefined} />
-            <Stat label="Typical drain" value={perDay != null ? `${perDay.toFixed(1)}%` : "–"} sub="per day off the charger" />
-            <Stat label="Full charge lasts" value={fullLife != null ? `${fullLife.toFixed(1)} d` : "–"} sub="at your usual drain" />
-            <Stat label="You charge every" value={gaps.length ? `${mean(gaps)!.toFixed(1)} d` : "–"} sub={charges.length ? `usually around ${fmtClock(mean(charges.map((c) => c.min))!)}, for ${fmtDuration(mean(charges.map((c) => c.minutes))!)}` : undefined} />
+          <StatRow cols={3}>
+            <Stat label="Drain a day" value={perDay != null ? `${perDay.toFixed(1)}%` : "–"} />
+            <Stat label="Full charge" value={fullLife != null ? `${fullLife.toFixed(1)} d` : "–"} />
+            <Stat label="Charged every" value={gaps.length ? `${mean(gaps)!.toFixed(1)} d` : "–"} sub={charges.length ? `around ${fmtClock(mean(charges.map((c) => c.min))!)}` : undefined} />
           </StatRow>
           <Section title="Last seven days" hint="Battery level. The climbs are charging sessions.">
             <LineChart days={thin.map((_, i) => String(i))} labels={thin.map((p) => p.label)} xTicks={thin.map((p) => p.tick)} fmt={{ kind: "number", suffix: "%" }} domain={[0, 100]} height={220} series={[{ name: "Battery", color: "var(--c-recovery)", values: thin.map((p) => p.level), kind: "area" }]} hideTable />

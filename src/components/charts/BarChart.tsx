@@ -116,7 +116,7 @@ export function BarChart({ labels, isDays, stacks, fmt, title, note, height = 20
             {yTicks.map((t, i) => (
               <g key={t}>
                 <line x1={m.l} x2={m.l + iw} y1={y(t)} y2={y(t)} stroke="var(--grid)" strokeWidth={1} />
-                <text x={m.l - 8} y={y(t)} dy="0.32em" textAnchor="end" fontSize={11} fill="var(--ink-2)" className="num">
+                <text x={m.l - 8} y={y(t)} dy="0.32em" textAnchor="end" fontSize={10.5} fill="var(--ink-3)" className="num">
                   {tickLabels[i]}
                 </text>
               </g>

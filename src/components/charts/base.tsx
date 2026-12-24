@@ -105,7 +105,7 @@ export function ChartFrame({
   return (
     <figure className="min-w-0">
       {(title || table || (legend && legend.length > 1)) && (
-        <figcaption className="mb-2.5 flex items-start justify-between gap-3">
+        <figcaption className={title || note || (legend && legend.length > 1) ? "mb-2.5 flex items-start justify-between gap-3" : "chart-lift"}>
           <div className="min-w-0">
             {title ? <div className="font-semibold leading-snug">{title}</div> : null}
             {note ? <div className="text-sm leading-snug text-ink-2">{note}</div> : null}
@@ -116,8 +116,16 @@ export function ChartFrame({
             ) : null}
           </div>
           {table ? (
-            <button type="button" className="shrink-0 cursor-pointer rounded-full border border-rule bg-transparent px-2.5 py-1 text-xs font-semibold text-ink-2 hover:text-ink" aria-pressed={showTable} onClick={() => setShowTable((s) => !s)}>
-              {showTable ? "Chart" : "Table"}
+            <button type="button" className="icon-btn shrink-0" aria-pressed={showTable} aria-label={showTable ? "Show the chart" : "Show the numbers as a table"} title={showTable ? "Chart" : "Table"} onClick={() => setShowTable((s) => !s)}>
+              {showTable ? (
+                <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <path d="M2 12l3.5-4 3 2.5L14 4" />
+                </svg>
+              ) : (
+                <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden>
+                  <path d="M2.5 4h11M2.5 8h11M2.5 12h11M6 4v8" />
+                </svg>
+              )}
             </button>
           ) : null}
         </figcaption>

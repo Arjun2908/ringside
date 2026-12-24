@@ -75,9 +75,11 @@ jobs:
           xcrun simctl io "$UDID" screenshot out/app-1-launching.png
           sleep 26
           xcrun simctl io "$UDID" screenshot out/app-2-loaded.png
-          xcrun simctl openurl "$UDID" "ringside://open?path=/privacy"
-          sleep 12
-          xcrun simctl io "$UDID" screenshot out/app-3-deep-link.png
+          # The tab bar only shows once signed in; a debug-only flag shows it here so it can be checked.
+          xcrun simctl terminate "$UDID" com.arjun2908.ringside || true
+          xcrun simctl launch "$UDID" com.arjun2908.ringside -RingsideForceTabs YES
+          sleep 22
+          xcrun simctl io "$UDID" screenshot out/app-3-tab-bar.png
 
       - name: Collect results
         if: always()

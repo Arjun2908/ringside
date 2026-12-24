@@ -2,7 +2,7 @@
 
 A native shell around the Ringside web app, plus Home Screen and Lock Screen widgets.
 
-- **The app** shows the deployed site full screen in a web view: no browser bars, swipe back, pull to refresh, an offline screen, and the CSV and JSON exports open the share sheet. Sign-in with Oura happens inside it.
+- **The app** shows the deployed site inside a native shell: the system tab bar (Liquid Glass on iOS 26) with a web view per tab so each keeps its place, swipe back, pull to refresh, an offline screen, and the CSV and JSON exports open the share sheet. Sign-in with Oura happens inside it; the tab bar appears once you are signed in.
 - **Widgets** are native SwiftUI: Today (small, medium, and three Lock Screen sizes) and Last night (small). They refresh about twice an hour.
 
 ## How the widgets get data

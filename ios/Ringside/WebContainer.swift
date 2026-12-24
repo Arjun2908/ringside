@@ -5,10 +5,31 @@ import WebKit
 /// The web app, full screen, with the handful of things a browser tab would otherwise do for it.
 struct WebContainer: UIViewRepresentable {
     @ObservedObject var model: AppModel
+    var tab: AppTab
 
-    func makeCoordinator() -> Coordinator { Coordinator(model: model) }
+    func makeCoordinator() -> Coordinator { Coordinator(model: model, tab: tab) }
 
     func makeUIView(context: Context) -> WKWebView {
+        // Coming back from the sign-in page, Today keeps the web view it already has.
+        let web = model.web(for: tab) ?? Self.makeWebView()
+        web.navigationDelegate = context.coordinator
+        web.uiDelegate = context.coordinator
+
+        let refresh = UIRefreshControl()
+        refresh.tintColor = UIColor(Color.rsInk2)
+        refresh.addTarget(context.coordinator, action: #selector(Coordinator.pulledToRefresh(_:)), for: .valueChanged)
+        web.scrollView.refreshControl = refresh
+
+        if model.web(for: tab) == nil {
+            model.adopt(web, for: tab)
+            web.load(URLRequest(url: model.startURL(for: tab)))
+        }
+        return web
+    }
+
+    func updateUIView(_ web: WKWebView, context: Context) {}
+
+    private static func makeWebView() -> WKWebView {
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .default()
         config.applicationNameForUserAgent = Config.userAgent
@@ -23,8 +44,6 @@ struct WebContainer: UIViewRepresentable {
         config.userContentController.addUserScript(WKUserScript(source: noZoom, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
 
         let web = WKWebView(frame: .zero, configuration: config)
-        web.navigationDelegate = context.coordinator
-        web.uiDelegate = context.coordinator
         web.allowsBackForwardNavigationGestures = true
         web.allowsLinkPreview = false
         web.isOpaque = false
@@ -32,32 +51,24 @@ struct WebContainer: UIViewRepresentable {
         web.backgroundColor = background
         web.underPageBackgroundColor = background
         web.scrollView.backgroundColor = background
-        // The page lays itself out around the notch and home indicator with CSS safe-area insets.
+        // The page lays itself out around the notch, home indicator and tab bar with CSS safe-area insets.
         web.scrollView.contentInsetAdjustmentBehavior = .never
-
-        let refresh = UIRefreshControl()
-        refresh.tintColor = UIColor(Color.rsInk2)
-        refresh.addTarget(context.coordinator, action: #selector(Coordinator.pulledToRefresh(_:)), for: .valueChanged)
-        web.scrollView.refreshControl = refresh
-
-        model.web = web
-        web.load(URLRequest(url: model.startURL))
         return web
     }
-
-    func updateUIView(_ web: WKWebView, context: Context) {}
 
     @MainActor
     final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate {
         private let model: AppModel
+        private let tab: AppTab
         private var downloadURL: URL?
 
-        init(model: AppModel) {
+        init(model: AppModel, tab: AppTab) {
             self.model = model
+            self.tab = tab
         }
 
         @objc func pulledToRefresh(_ sender: UIRefreshControl) {
-            model.web?.reload()
+            model.web(for: tab)?.reload()
             // Never leave the spinner hanging if the load stalls.
             Task { @MainActor in
                 try? await Task.sleep(nanoseconds: 6_000_000_000)
@@ -113,17 +124,17 @@ struct WebContainer: UIViewRepresentable {
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
             webView.scrollView.refreshControl?.endRefreshing()
-            model.pageFinished(webView)
+            model.pageFinished(webView, tab: tab)
         }
 
         func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
             webView.scrollView.refreshControl?.endRefreshing()
-            model.pageFailed(error)
+            model.pageFailed(error, tab: tab)
         }
 
         func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
             webView.scrollView.refreshControl?.endRefreshing()
-            model.pageFailed(error)
+            model.pageFailed(error, tab: tab)
         }
 
         func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {

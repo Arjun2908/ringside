@@ -1,18 +1,22 @@
 import { acceptInvite, createInvite, leaveTogether, saveSharing } from "@/app/actions";
 import { LineChart } from "@/components/charts/LineChart";
 import { RangeChart } from "@/components/charts/RangeChart";
-import { PageHead, RangeTabs, Section, Stat } from "@/components/ui";
-import { makeSeries, rolling, together } from "@/lib/analytics";
+import { ScoreOrb } from "@/components/today";
+import { Mark, PageHead, RangeTabs, Section, Stat } from "@/components/ui";
+import { estimateSleepNeed, makeSeries, rolling, together } from "@/lib/analytics";
+import { bedPlan, crossEffects, headToHead, pairCalendar, pairRead, pairRecords, pairStreaks, personState, sharedWorkouts, type CrossEffect } from "@/lib/analytics/pair";
 import { bucket } from "@/lib/aggregate";
-import { fmtDayLong, fmtDuration } from "@/lib/dates";
+import { fmtClock, fmtDay, fmtDayLong, fmtDuration } from "@/lib/dates";
 import { getDb } from "@/lib/db";
 import { households } from "@/lib/db/schema";
 import { baseUrl } from "@/lib/env";
 import { metricFmt } from "@/lib/fmt";
 import { SHARING, getPartner, sharedBy } from "@/lib/household";
-import { METRIC, fmtMetric, type MetricKey } from "@/lib/metrics";
+import { METRIC, fmtMetric, lc, type MetricKey } from "@/lib/metrics";
+import type { WorkoutDoc } from "@/lib/oura/types";
+import { loadDocs } from "@/lib/store";
 import { requireUser } from "@/lib/session";
-import { loadSharedRows, loadView, parseRange, shareKeyFor } from "@/lib/view";
+import { loadSharedRows, loadSharedWorkouts, loadView, parseRange, shareKeyFor } from "@/lib/view";
 import { eq } from "drizzle-orm";
 import { headers } from "next/headers";
 
@@ -126,36 +130,110 @@ export default async function Together({ searchParams }: { searchParams: Promise
     { key: "stressMin", label: "Stressed time, day before", index: ia - 1 },
   ];
   const who = t.nights ? (t.first.a > t.first.b ? me : them) : null;
-  const dek = t.nights && theirs.sleep
-    ? `Over ${range.days ? `the last ${range.label}` : "your shared history"} you were in bed at the same time for ${fmtDuration(t.sharedBed ?? 0)} a night on average, and ${who === me ? "you are" : `${them} is`} usually first to bed.`
-    : `${them} has not shared sleep with you yet, so the side-by-side is limited.`;
+  const dek = t.nights && theirs.sleep ? `${fmtDuration(t.sharedBed ?? 0)} a night in bed together, and ${who === me ? "you are" : `${them} is`} usually first to bed.` : `${them} has not shared sleep with you yet, so some of this is one-sided.`;
+
+  const needMe = view.need.minutes;
+  const needThem = theirs.sleep ? estimateSleepNeed(b).minutes : 450;
+  const stMe = personState(a, ia, needMe);
+  const rawThem = theirs.recovery ? personState(b, ia, needThem) : null;
+  const stThem = rawThem ? { ...rawThem, shortNight: theirs.sleep && rawThem.shortNight, debt: theirs.sleep ? rawThem.debt : null } : null;
+  const read = pairRead(stMe, stThem, them);
+  const shares = (key: MetricKey) => theirs[shareKeyFor(key)];
+  const effects = crossEffects(a, b, { allow: (w, key) => w === "a" || shares(key) }).slice(0, 6);
+  const planMe = bedPlan(a, needMe, ia);
+  const planThem = theirs.sleep ? bedPlan(b, needThem, ia) : null;
+  const streakList = pairStreaks(a, b, view.stepGoal).filter((x) => (x.id === "nights" ? theirs.sleep : x.id === "steps" ? theirs.activity : theirs.recovery));
+  const recs = pairRecords(a, b).filter((x) => (x.id === "steps" ? theirs.activity : x.id === "ready" ? theirs.recovery : theirs.sleep));
+  const h2h = headToHead(a, b, (["steps", "totalSleep", "readiness"] as MetricKey[]).filter(shares), from);
+  const cal = theirs.recovery ? pairCalendar(a, b, 35) : [];
+  const [myW, theirW] = theirs.activity ? await Promise.all([loadDocs<WorkoutDoc>(db, user.id, "workout", days[0], to), loadSharedWorkouts(partner, theirs, days[0], to)]) : [[], []];
+  const moved = sharedWorkouts(myW, theirW);
+  const clock = (k: MetricKey) => METRIC[k].unit === "clock";
+  const effectText = (e: CrossEffect) => {
+    const owner = e.from === "a" ? "your" : `${them}'s`;
+    const other = e.from === "a" ? `${them}'s` : "your";
+    const up = e.diff != null ? e.diff > 0 : e.r > 0;
+    const size = e.diff != null ? ` by about ${clock(e.effect) ? fmtDuration(Math.abs(e.diff)) : fmtMetric(e.effect, Math.abs(e.diff), u)}` : "";
+    return `${e.lag ? "The night after" : "When"} ${owner} ${lc(e.cause)} ${e.lag ? "runs" : "is"} ${clock(e.cause) ? "later" : "higher"} than usual, ${other} ${lc(e.effect)} tends to be ${clock(e.effect) ? (up ? "later" : "earlier") : up ? "higher" : "lower"}${size}.`;
+  };
+  const recordValue = (r: { id: string; value: number }) => (r.id === "night" || r.id === "sleep" ? fmtDuration(r.value) : Math.round(r.value).toLocaleString("en-US"));
 
   return (
     <>
       <PageHead title="Together" area="together" dek={dek} aside={<RangeTabs current={range.id} base="/together" options={["30", "90", "365", "all"]} />} />
 
-      <Section title="Latest morning" hint={`${fmtDayLong(a.days[ia])}.`}>
-        <div className="overflow-x-auto">
-          <table className="data" style={{ fontSize: "0.875rem" }}>
-            <thead>
-              <tr>
-                <th></th>
-                <th className="r"><span className="inline-flex items-center gap-1.5"><span aria-hidden className="inline-block h-2.5 w-2.5 rounded-sm bg-[var(--s1)]" />{me}</span></th>
-                <th className="r"><span className="inline-flex items-center gap-1.5"><span aria-hidden className="inline-block h-2.5 w-2.5 rounded-sm bg-[var(--s2)]" />{them}</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              {rowsToday.map((r) => (
-                <tr key={r.key}>
-                  <td className="wrap">{r.label}</td>
-                  <td className="r font-semibold">{fmtMetric(r.key, a.col(r.key)[r.index], u)}</td>
-                  <td className="r font-semibold">{theirs[shareKeyFor(r.key)] ? fmtMetric(r.key, b.col(r.key)[r.index], u) : <span className="font-normal text-ink-2">not shared</span>}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      <section className="card card-pad">
+        <div className="grid grid-cols-[1fr_auto_1fr] items-start gap-2">
+          <div className="mx-auto w-[6.5rem]">
+            <ScoreOrb series={a} index={ia} metric="readiness" label={me} href="/recovery" color="var(--s1)" size="sm" tag="me" />
+          </div>
+          <svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="var(--ink-3)" strokeWidth="1.6" strokeLinecap="round" className="mt-9" aria-hidden>
+            <circle cx="10.5" cy="14" r="6.5" />
+            <circle cx="17.5" cy="14" r="6.5" />
+          </svg>
+          <div className="mx-auto w-[6.5rem]">
+            {theirs.recovery ? (
+              <ScoreOrb series={b} index={ia} metric="readiness" label={them} href="#morning" color="var(--s2)" size="sm" tag="them" />
+            ) : (
+              <div className="pt-8 text-center text-xs text-ink-3">{them} keeps recovery private</div>
+            )}
+          </div>
         </div>
+        <p className="mt-5 flex items-start gap-2.5 text-[1.06rem] font-medium leading-snug">
+          <span className="mt-1"><Mark tone={read.tone} /></span>
+          <span>{read.plan}</span>
+        </p>
+        {read.notes.length ? <p className="mt-1.5 pl-[1.6rem] text-sm text-ink-2">{read.notes.join(" ")}</p> : null}
+      </section>
+
+      <Section title="This morning" id="morning" hint={`${fmtDayLong(a.days[ia])}. Steps and stress are from the day before.`}>
+        <div className="mb-1 grid grid-cols-[1fr_8.5rem_1fr] items-center gap-2 text-xs font-semibold text-ink-2">
+          <span className="flex items-center justify-end gap-1.5"><span aria-hidden className="inline-block h-2 w-2 rounded-full bg-[var(--s1)]" />{me}</span>
+          <span />
+          <span className="flex items-center gap-1.5"><span aria-hidden className="inline-block h-2 w-2 rounded-full bg-[var(--s2)]" />{them}</span>
+        </div>
+        <ul>
+          {rowsToday.map((r) => (
+            <li key={r.key} className="grid grid-cols-[1fr_8.5rem_1fr] items-center gap-2 border-t border-rule py-2.5">
+              <span className="num text-right text-[1.02rem] font-semibold">{fmtMetric(r.key, a.col(r.key)[r.index], u)}</span>
+              <span className="text-center text-xs leading-tight text-ink-2">{r.label}</span>
+              <span className="num text-[1.02rem] font-semibold">{shares(r.key) ? fmtMetric(r.key, b.col(r.key)[r.index], u) : <span className="text-xs font-normal text-ink-3">private</span>}</span>
+            </li>
+          ))}
+        </ul>
       </Section>
+
+      {planMe && planThem ? (
+        <Section title="Tonight" hint="Lights-out time that gives each of you a full night before your usual wake time, from the last two weeks of nights and each person's own sleep need.">
+          <div className="figure text-[2.6rem] leading-none">{fmtClock(Math.min(planMe.lightsOut, planThem.lightsOut))}</div>
+          <p className="mt-1.5 text-sm text-ink-2">Lights out by then and you both get a full night.</p>
+          <div className="mt-4 grid grid-cols-2 gap-2.5">
+            {([[me, planMe], [them, planThem]] as const).map(([name, pl]) => (
+              <div key={name} className="tile p-3.5">
+                <div className="text-xs font-medium text-ink-2">{name}</div>
+                <div className="figure-sm mt-1 text-[1.3rem]">{fmtClock(pl.lightsOut)}</div>
+                <div className="mt-1 text-xs text-ink-3">{pl.usual != null ? `usually ${fmtClock(pl.usual)}, up ${fmtClock(pl.wake)}` : `up ${fmtClock(pl.wake)}`}</div>
+              </div>
+            ))}
+          </div>
+        </Section>
+      ) : null}
+
+      {effects.length ? (
+        <Section title="How you affect each other" hint="Where one person's day or night tends to go with the other's, across your whole shared history. Slow drifts are removed first and the bar is raised for the number of pairs tested. A pattern, not proof that one causes the other.">
+          <ul className="grid gap-2.5">
+            {effects.map((e) => (
+              <li key={`${e.from}-${e.cause}-${e.effect}`} className="tile p-3.5">
+                <p className="leading-snug">{effectText(e)}</p>
+                <p className="mt-1.5 flex items-center gap-2 text-xs text-ink-3">
+                  <span className="chip">{Math.abs(e.r) >= 0.35 ? "strong" : Math.abs(e.r) >= 0.25 ? "clear" : "slight"}</span>
+                  <span className="num">{e.n} shared days</span>
+                </p>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      ) : null}
 
       {theirs.sleep ? (
         <Section title="Your nights, side by side" hint={bk.unit === "day" ? "Each bar runs from bed to wake. Where the two overlap, you were in bed together." : "Average bedtime to wake time for each of you, by week."}>
@@ -220,6 +298,104 @@ export default async function Together({ searchParams }: { searchParams: Promise
       {theirs.stress ? (
         <Section title="Stressed time" hint="7-day average.">
           <LineChart days={days} fmt={{ kind: "duration" }} height={200} series={[{ name: me, color: "var(--s1)", values: cut(rolling(a.col("stressMin"), 7, 4)) }, { name: them, color: "var(--s2)", values: cut(rolling(b.col("stressMin"), 7, 4)) }]} />
+        </Section>
+      ) : null}
+
+
+      {streakList.length || recs.length ? (
+        <div className="grid gap-3.5 lg:grid-cols-2 lg:gap-4">
+          {streakList.length ? (
+            <Section title="Streaks">
+              <ul>
+                {streakList.map((x) => (
+                  <li key={x.id} className="flex items-center justify-between gap-3 border-t border-rule py-2.5 first:border-t-0 first:pt-0">
+                    <span className="text-sm leading-snug">{x.label}</span>
+                    <span className="shrink-0 text-right">
+                      <span className="figure-sm block text-[1.3rem]">{x.current}</span>
+                      <span className="num block text-xs text-ink-3">best {x.best}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </Section>
+          ) : null}
+          {recs.length ? (
+            <Section title="Records">
+              <ul>
+                {recs.map((x) => (
+                  <li key={x.id} className="flex items-center justify-between gap-3 border-t border-rule py-2.5 first:border-t-0 first:pt-0">
+                    <span className="text-sm leading-snug">{x.label}</span>
+                    <span className="shrink-0 text-right">
+                      <span className="figure-sm block text-[1.3rem]">{recordValue(x)}</span>
+                      <span className="block text-xs text-ink-3">{fmtDay(x.day, { year: true })}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </Section>
+          ) : null}
+        </div>
+      ) : null}
+
+      {h2h.length ? (
+        <Section title="Head to head" hint="Day by day over this period: who had the better number. Days within a hair of each other count as even.">
+          <ul className="grid gap-4">
+            {h2h.map((h) => {
+              const total = h.a + h.b + h.even;
+              return (
+                <li key={h.key}>
+                  <div className="flex items-baseline justify-between gap-2 text-sm">
+                    <span className="num font-semibold">{h.a}</span>
+                    <span className="text-xs text-ink-2">{METRIC[h.key].label}</span>
+                    <span className="num font-semibold">{h.b}</span>
+                  </div>
+                  <div className="mt-1.5 flex h-2.5 gap-0.5 overflow-hidden rounded-full" role="img" aria-label={`${me} ${h.a}, ${them} ${h.b}, even ${h.even}`}>
+                    <span className="grow-x rounded-full bg-[var(--s1)]" style={{ width: `${(h.a / total) * 100}%` }} />
+                    <span className="rounded-full bg-wash" style={{ width: `${(h.even / total) * 100}%` }} />
+                    <span className="rounded-full bg-[var(--s2)]" style={{ width: `${(h.b / total) * 100}%` }} />
+                  </div>
+                  <div className="num mt-1 flex justify-between text-xs text-ink-3">
+                    <span>avg {clock(h.key) ? fmtClock(h.meanA ?? 0) : fmtMetric(h.key, h.meanA, u)}</span>
+                    <span>avg {clock(h.key) ? fmtClock(h.meanB ?? 0) : fmtMetric(h.key, h.meanB, u)}</span>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </Section>
+      ) : null}
+
+      {cal.length ? (
+        <Section title="Good days together" hint="The last five weeks. Bright: you both woke at or above your own normal. Amber: you were both in your own bottom quarter. Dim: mixed.">
+          <div className="grid grid-cols-7 gap-1.5" role="img" aria-label={`${cal.filter((d) => d.state === 2).length} days you were both rested, ${cal.filter((d) => d.state === 0).length} days you were both run down, in the last ${cal.length} days`}>
+            {cal.map((d) => (
+              <span key={d.day} title={fmtDay(d.day)} className="aspect-square rounded-[9px]" style={{ background: d.state === 2 ? "var(--c-recovery)" : d.state === 0 ? "var(--warn)" : d.state === 1 ? "color-mix(in srgb, var(--ink) 10%, transparent)" : "transparent", boxShadow: d.state == null ? "inset 0 0 0 1px var(--rule)" : undefined, opacity: d.state === 0 ? 0.85 : 1 }} />
+            ))}
+          </div>
+          <p className="num mt-3 text-sm text-ink-2">
+            {cal.filter((d) => d.state === 2).length} both rested, {cal.filter((d) => d.state === 0).length} both run down
+          </p>
+        </Section>
+      ) : null}
+
+      {theirs.activity ? (
+        <Section title="Moving together" hint="Workouts that started within twenty minutes of each other and overlapped.">
+          {moved.length ? (
+            <>
+              <div className="figure text-[2.2rem] leading-none">{moved.length}</div>
+              <p className="mt-1 text-sm text-ink-2">{moved.length === 1 ? "workout" : "workouts"} at the same time in this period</p>
+              <ul className="mt-3">
+                {moved.slice(-5).reverse().map((w, k) => (
+                  <li key={k} className="flex items-center justify-between gap-3 border-t border-rule py-2.5 text-sm">
+                    <span className="capitalize">{w.activity.replace(/_/g, " ")}</span>
+                    <span className="num text-ink-2">{fmtDay(w.day, { weekday: true })}, {fmtDuration(w.minutes)}</span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : (
+            <p className="text-ink-2">None in this period.</p>
+          )}
         </Section>
       ) : null}
 

@@ -1,4 +1,5 @@
 import SwiftUI
+import WidgetKit
 
 // Plain SwiftUI views for the widgets. They take a Summary and nothing else, so the
 // widget extension can show them and the tests can render them to images.
@@ -42,6 +43,7 @@ struct Dial: View {
             Circle()
                 .trim(from: 0, to: 0.75 * fraction)
                 .stroke(color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                .widgetAccentable()
         }
         .rotationEffect(.degrees(135))
         .padding(lineWidth / 2)

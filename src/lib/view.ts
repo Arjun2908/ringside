@@ -194,3 +194,9 @@ export async function loadSharedRows(owner: User, shared: Record<SharingKey, boo
     return out;
   });
 }
+
+/** A partner's workouts, only if they share activity. */
+export async function loadSharedWorkouts(owner: User, shared: Record<SharingKey, boolean>, from: Day, to: Day): Promise<WorkoutDoc[]> {
+  if (!shared.activity) return [];
+  return loadDocs<WorkoutDoc>(await getDb(), owner.id, "workout", from, to);
+}

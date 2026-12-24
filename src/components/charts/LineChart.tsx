@@ -138,14 +138,14 @@ export function LineChart({ days, labels, xTicks, series, fmt, title, note, heig
           >
             {yTicks.map((t, i) => (
               <g key={t}>
-                <line x1={m.l} x2={m.l + iw} y1={y(t)} y2={y(t)} stroke="var(--grid)" strokeWidth={1} />
-                <text x={m.l - 8} y={y(t)} dy="0.32em" textAnchor="end" fontSize={11} fill="var(--ink-2)" className="num">
+                <line x1={m.l} x2={m.l + iw} y1={y(t)} y2={y(t)} stroke="var(--grid)" strokeWidth={1} strokeDasharray="2 6" />
+                <text x={m.l - 8} y={y(t)} dy="0.32em" textAnchor="end" fontSize={10.5} fill="var(--ink-3)" className="num">
                   {tickLabels[i]}
                 </text>
               </g>
             ))}
             {xt.map((i) => (
-              <text key={i} x={x(i)} y={height - 6} textAnchor={i === days.length - 1 ? "end" : "middle"} fontSize={11} fill="var(--ink-2)">
+              <text key={i} x={x(i)} y={height - 6} textAnchor={i === days.length - 1 ? "end" : "middle"} fontSize={10.5} fill="var(--ink-3)">
                 {tickText(i)}
               </text>
             ))}
@@ -158,8 +158,8 @@ export function LineChart({ days, labels, xTicks, series, fmt, title, note, heig
                     .y0((i) => y(band.lo[i]!))
                     .y1((i) => y(band.hi[i]!))(days.map((_, i) => i)) ?? undefined
                 }
-                fill="var(--muted)"
-                opacity={0.22}
+                fill="var(--ink)"
+                opacity={0.07}
               />
             )}
             {refs.map((r) => (
@@ -181,9 +181,9 @@ export function LineChart({ days, labels, xTicks, series, fmt, title, note, heig
             {series.map((s, si) => {
               const idx = days.map((_, i) => i).filter((i) => !s.connect || s.values[i] != null);
               if (s.kind === "dots") {
-                const r = days.length > 200 ? 1.5 : 2.25;
+                const r = days.length > 200 ? 1.25 : 1.9;
                 return (
-                  <g key={s.name} fill={s.color} opacity={0.4} className="fade-in">
+                  <g key={s.name} fill={s.color} opacity={0.3} className="fade-in">
                     {idx.map((i) => (s.values[i] != null ? <circle key={i} cx={x(i)} cy={y(s.values[i]!)} r={r} /> : null))}
                   </g>
                 );
@@ -203,7 +203,8 @@ export function LineChart({ days, labels, xTicks, series, fmt, title, note, heig
                     <>
                       <defs>
                         <linearGradient id={`${uid}-${si}`} x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0" stopColor={s.color} stopOpacity={0.26} />
+                          <stop offset="0" stopColor={s.color} stopOpacity={0.34} />
+                          <stop offset="0.6" stopColor={s.color} stopOpacity={0.07} />
                           <stop offset="1" stopColor={s.color} stopOpacity={0} />
                         </linearGradient>
                       </defs>
@@ -221,7 +222,8 @@ export function LineChart({ days, labels, xTicks, series, fmt, title, note, heig
                       />
                     </>
                   )}
-                  <path className="draw" pathLength={1} style={{ ["--len" as string]: 1 }} d={gen(idx) ?? undefined} fill="none" stroke={s.color} strokeWidth={2.25} strokeLinejoin="round" strokeLinecap="round" />
+                  {!s.quiet && lineCount <= 3 ? <path className="glow fade-in" d={gen(idx) ?? undefined} fill="none" stroke={s.color} strokeWidth={6} strokeLinejoin="round" strokeLinecap="round" /> : null}
+                  <path className="draw" pathLength={1} style={{ ["--len" as string]: 1 }} d={gen(idx) ?? undefined} fill="none" stroke={s.color} strokeWidth={s.quiet ? 1.75 : 2.5} strokeLinejoin="round" strokeLinecap="round" />
                   {categorical && idx.map((i) => (s.values[i] != null ? <circle key={i} cx={x(i)} cy={y(s.values[i]!)} r={4} fill={s.color} stroke="var(--plane)" strokeWidth={2} /> : null))}
                   {!categorical && lineCount <= 2 && lastI >= 0 && hover == null && (
                     <g className="fade-in" style={{ animationDelay: "0.9s" }}>

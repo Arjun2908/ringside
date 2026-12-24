@@ -188,3 +188,64 @@ export function BatteryChip({ level, charging }: { level: number | null; chargin
     </Link>
   );
 }
+
+
+const TAU = Math.PI * 2;
+/** SVG path for an arc that starts at twelve o'clock and runs clockwise through `frac` of the circle. */
+function arcPath(r: number, frac: number): string {
+  const f = Math.max(0.001, Math.min(0.9999, frac));
+  const a = f * TAU - Math.PI / 2;
+  const x = 50 + r * Math.cos(a), y = 50 + r * Math.sin(a);
+  return `M50 ${50 - r}A${r} ${r} 0 ${f > 0.5 ? 1 : 0} 1 ${x.toFixed(3)} ${y.toFixed(3)}`;
+}
+
+/**
+ * One score as a ring of light: the arc is the score, the small notch is your 30-day normal.
+ * Used large for the day's lead score and small for the other two.
+ */
+export function ScoreOrb({ series, index, metric, label, href, color, size = "lg", tag = "" }: { series: Series; index: number; metric: MetricKey; label: string; href: string; color: string; size?: "lg" | "sm"; tag?: string }) {
+  const raw = series.col(metric)[index];
+  const at = raw != null ? index : index - 1;
+  const v = raw ?? series.col(metric)[index - 1] ?? null;
+  const sig = signalAt(series, metric, at);
+  const big = size === "lg";
+  const r = big ? 44 : 42;
+  const w = big ? 5.5 : 8;
+  const id = `orb-${metric}${tag}`;
+  const notch = sig ? (Math.max(0, Math.min(100, sig.baseline)) / 100) * TAU - Math.PI / 2 : null;
+  const delta = sig ? Math.round(sig.delta) : null;
+  return (
+    <Link href={href} className={`pressable block rounded-full no-underline ${big ? "mx-auto w-[min(72vw,17rem)]" : "w-full"}`} aria-label={`${label} ${v ?? "not available"}${delta != null ? `, ${delta >= 0 ? "up" : "down"} ${Math.abs(delta)} against your normal` : ""}`}>
+      <div className="orb" style={{ ["--orb" as string]: color }}>
+        {big ? <div className="orb-core" aria-hidden /> : null}
+        <svg viewBox="0 0 100 100" aria-hidden>
+          <defs>
+            <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stopColor={color} />
+              <stop offset="1" stopColor={color} stopOpacity={0.55} />
+            </linearGradient>
+          </defs>
+          <circle cx="50" cy="50" r={r} fill="none" stroke="var(--ink)" strokeOpacity={0.08} strokeWidth={w} />
+          {v != null ? (
+            <>
+              {big ? <path className="orb-glow" d={arcPath(r, v / 100)} fill="none" stroke={color} strokeWidth={w + 3} strokeLinecap="round" /> : null}
+              <path className="draw" pathLength={1} style={{ ["--len" as string]: 1 }} d={arcPath(r, v / 100)} fill="none" stroke={`url(#${id})`} strokeWidth={w} strokeLinecap="round" />
+            </>
+          ) : null}
+          {notch != null ? <line x1={50 + (r - w / 2 - 1.5) * Math.cos(notch)} y1={50 + (r - w / 2 - 1.5) * Math.sin(notch)} x2={50 + (r + w / 2 + 1.5) * Math.cos(notch)} y2={50 + (r + w / 2 + 1.5) * Math.sin(notch)} stroke="var(--ink)" strokeWidth={big ? 1.1 : 1.8} strokeLinecap="round" opacity={0.85} /> : null}
+        </svg>
+        <div className="relative text-center">
+          {big ? <div className="text-sm font-semibold text-ink-2">{label}</div> : null}
+          <div className={`figure count-up ${big ? "text-[5.25rem] leading-[0.95]" : "text-[1.65rem]"}`}>{v ?? "–"}</div>
+          {big ? <div className="num mt-1 text-sm text-ink-2">{raw == null && v != null ? "from yesterday" : delta != null ? (delta === 0 ? "right on your normal" : `${delta > 0 ? "+" : "−"}${Math.abs(delta)} vs your normal`) : "building your normal"}</div> : null}
+        </div>
+      </div>
+      {big ? null : (
+        <div className="mt-2 text-center">
+          <div className="text-xs font-semibold text-ink">{label}</div>
+          <div className="num text-[0.6875rem] text-ink-3">{delta != null ? (delta === 0 ? "on normal" : `${delta > 0 ? "+" : "−"}${Math.abs(delta)}`) : " "}</div>
+        </div>
+      )}
+    </Link>
+  );
+}

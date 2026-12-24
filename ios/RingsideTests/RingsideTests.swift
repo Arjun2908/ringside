@@ -65,6 +65,20 @@ final class DeepLinkTests: XCTestCase {
     }
 }
 
+final class TabTests: XCTestCase {
+    func testEveryPageHasAHomeTab() {
+        XCTAssertEqual(AppTab.forPath("/"), .today)
+        XCTAssertEqual(AppTab.forPath("/sleep?range=30"), .body)
+        XCTAssertEqual(AppTab.forPath("/heart"), .body)
+        XCTAssertEqual(AppTab.forPath("/lab"), .insights)
+        XCTAssertEqual(AppTab.forPath("/together"), .together)
+        XCTAssertEqual(AppTab.forPath("/ring"), .you)
+        XCTAssertEqual(AppTab.forPath("/settings"), .you)
+        XCTAssertEqual(AppTab.forPath("/sleepless"), .today) // a prefix has to match a whole segment
+        XCTAssertEqual(AppTab.allCases.map(\.rootPath), ["/", "/body", "/insights", "/together", "/you"])
+    }
+}
+
 /// Renders every widget layout to a PNG so the design can be checked without a Home Screen.
 final class WidgetSnapshotTests: XCTestCase {
     @MainActor

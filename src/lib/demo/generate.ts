@@ -75,7 +75,14 @@ function sharedCalendar(days: Day[], rand: () => number) {
     for (let k = 0; k < lenA; k++) sick.a.set(i + (firstIsA ? 0 : gap) + k, curve(lenA)(k));
     for (let k = 0; k < lenB; k++) sick.b.set(i + (firstIsA ? gap : 0) + k, curve(lenB)(k));
   }
-  return { lateNight, travel, sick };
+  // A walk the two take together most Sundays, and the odd Saturday.
+  const walks = new Map<number, { start: number; min: number }>();
+  const wr = rng(777);
+  days.forEach((d, i) => {
+    const wd = weekday(d);
+    if ((wd === 6 && wr() < 0.6) || (wd === 5 && wr() < 0.18)) walks.set(i, { start: 15 * 60 + Math.round(wr() * 120), min: 35 + Math.round(wr() * 40) });
+  });
+  return { lateNight, travel, sick, walks };
 }
 
 function hypnogram(tibMin: number, latency: number, awakeMin: number, deepShare: number, remShare: number, rand: () => number): string {
@@ -313,6 +320,11 @@ export function generateDemo(endDay: Day, nDays: number, heartDaysBack = 100): R
       });
       if (workoutToday) {
         docs.workout.push({ id: id("wo"), day, activity: p.workout, calories: wCal, distance: p.workout === "running" ? Math.round(wMin * 172) : null, intensity: p.workout === "running" ? (wMin > 45 ? "hard" : "moderate") : "easy", label: null, source: "autodetected", start_datetime: isoLocal(day, wStart, tz), end_datetime: isoLocal(day, wStart + wMin, tz) });
+      }
+      const walk = cal.walks.get(i);
+      if (walk && sickness < 0.2 && !travel) {
+        const ws = walk.start + (p.key === "b" ? 3 : 0);
+        docs.workout.push({ id: id("wk"), day, activity: "walking", calories: Math.round(walk.min * 4.1 * (p.bmr / 1600)), distance: Math.round(walk.min * 82), intensity: "easy", label: null, source: "autodetected", start_datetime: isoLocal(day, ws, tz), end_datetime: isoLocal(day, ws + walk.min, tz) });
       }
 
       const stressMin = Math.round(clamp(92 + stress * 48 + (alcohol ? 28 : 0) + sickness * 75 + Math.max(0, p.needMin - total) * 0.28 + jetlag * 35 + gauss() * 20, 5, 420));

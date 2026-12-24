@@ -33,3 +33,60 @@ enum Config {
         return c.url ?? URL(string: "ringside://open")!
     }
 }
+
+/// The five sections of the app, in tab-bar order. Each owns the pages listed under it on the site.
+enum AppTab: String, CaseIterable, Identifiable {
+    case today, body, insights, together, you
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .today: return "Today"
+        case .body: return "Body"
+        case .insights: return "Insights"
+        case .together: return "Together"
+        case .you: return "You"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .today: return "sun.max"
+        case .body: return "waveform.path.ecg"
+        case .insights: return "lightbulb"
+        case .together: return "person.2"
+        case .you: return "person.crop.circle"
+        }
+    }
+
+    var rootPath: String {
+        switch self {
+        case .today: return "/"
+        case .body: return "/body"
+        case .insights: return "/insights"
+        case .together: return "/together"
+        case .you: return "/you"
+        }
+    }
+
+    private var prefixes: [String] {
+        switch self {
+        case .today: return []
+        case .body: return ["/body", "/sleep", "/recovery", "/stress", "/activity", "/heart"]
+        case .insights: return ["/insights", "/trends", "/lab", "/experiments", "/journal", "/records"]
+        case .together: return ["/together"]
+        case .you: return ["/you", "/ring", "/settings"]
+        }
+    }
+
+    /// The tab a path on the site belongs to. Anything unrecognised opens under Today.
+    static func forPath(_ path: String) -> AppTab {
+        let clean = path.split(separator: "?").first.map(String.init) ?? path
+        for tab in allCases where tab.prefixes.contains(where: { clean == $0 || clean.hasPrefix($0 + "/") }) {
+            return tab
+        }
+        return .today
+    }
+}
+

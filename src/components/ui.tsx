@@ -21,25 +21,39 @@ export function PageHead({ title, dek, aside, area = "insight", back }: { title:
             {back.label}
           </Link>
         ) : null}
-        <h1 className="text-3xl lg:text-4xl">{title}</h1>
-        {dek ? <p className="dek mt-2.5 text-lg leading-snug text-ink-2">{dek}</p> : null}
+        <h1 className="text-[2.15rem] lg:text-[2.6rem]">{title}</h1>
+        {dek ? <p className="dek mt-2 text-[1.02rem] leading-snug text-ink-2">{dek}</p> : null}
         {aside ? <div className="mt-4">{aside}</div> : null}
       </header>
     </>
   );
 }
 
-/** A titled card. The unit every page is built from. */
+/** A titled card. The unit every page is built from. The explanation stays folded until asked for. */
 export function Section({ title, hint, aside, children, id, flush }: { title?: string; hint?: ReactNode; aside?: ReactNode; children: ReactNode; id?: string; flush?: boolean }) {
   return (
     <section id={id} className={`card min-w-0 ${flush ? "" : "card-pad"}`}>
       {title || aside ? (
-        <div className={`flex flex-wrap items-start justify-between gap-x-4 gap-y-2 ${flush ? "card-pad mb-0 pb-1" : "mb-4"}`}>
-          <div className="min-w-0">
-            {title ? <h2>{title}</h2> : null}
-            {hint ? <p className="dek mt-1 text-sm leading-snug text-ink-2">{hint}</p> : null}
-          </div>
-          {aside}
+        <div className={`${flush ? "card-pad mb-0 pb-1" : "mb-3.5"}`}>
+          {hint ? (
+            <details className="info">
+              <summary>
+                {title ? <h2>{title}</h2> : null}
+                <span className="info-dot" aria-label="What this shows">
+                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden>
+                    <path d="M7 6.3v3.6M7 4.1v.1" />
+                  </svg>
+                </span>
+                {aside ? <span className="ml-auto">{aside}</span> : null}
+              </summary>
+              <p className="dek mt-2 text-sm leading-snug text-ink-2">{hint}</p>
+            </details>
+          ) : (
+            <div className="flex items-center justify-between gap-3">
+              {title ? <h2>{title}</h2> : null}
+              {aside}
+            </div>
+          )}
         </div>
       ) : null}
       {children}

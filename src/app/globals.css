@@ -660,3 +660,229 @@ table.data td.r {
 .legal a {
   text-decoration: underline;
 }
+
+/* ==========================================================================
+   v3: aurora and glass. The coloured light now fills the whole screen and
+   drifts behind everything; cards are panes of glass that pick it up.
+   ========================================================================== */
+:root {
+  --r-lg: 28px;
+  --r-md: 18px;
+  --glass: color-mix(in srgb, var(--card) 62%, transparent);
+  --glass-2: color-mix(in srgb, var(--card) 44%, transparent);
+  --glass-edge: inset 0 1px 0 rgba(255, 255, 255, 0.1), inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+  --atmo-strength: 0.4;
+}
+:root[data-theme="light"] {
+  --glass: color-mix(in srgb, #fff 68%, transparent);
+  --glass-2: color-mix(in srgb, #fff 48%, transparent);
+  --glass-edge: inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 0 0 1px rgba(15, 23, 42, 0.06);
+  --atmo-strength: 0.3;
+}
+@media (prefers-color-scheme: light) {
+  :root[data-theme="auto"] {
+    --glass: color-mix(in srgb, #fff 68%, transparent);
+    --glass-2: color-mix(in srgb, #fff 48%, transparent);
+    --glass-edge: inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 0 0 1px rgba(15, 23, 42, 0.06);
+    --atmo-strength: 0.3;
+  }
+}
+
+.atmo {
+  position: fixed;
+  inset: 0;
+  height: auto;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+.atmo::before {
+  width: 34rem;
+  height: 30rem;
+  left: -10rem;
+  top: -12rem;
+  filter: blur(90px);
+}
+.atmo::after {
+  width: 30rem;
+  height: 30rem;
+  right: -12rem;
+  top: 38%;
+  filter: blur(100px);
+  opacity: calc(var(--atmo-strength) * 0.55);
+}
+
+.card {
+  background: var(--glass);
+  border: 0;
+  box-shadow: var(--glass-edge), 0 30px 60px -34px rgba(0, 0, 0, 0.75);
+  -webkit-backdrop-filter: blur(28px) saturate(1.5);
+  backdrop-filter: blur(28px) saturate(1.5);
+}
+.tile {
+  background: var(--glass-2);
+  border: 0;
+  box-shadow: var(--glass-edge);
+  -webkit-backdrop-filter: blur(22px) saturate(1.4);
+  backdrop-filter: blur(22px) saturate(1.4);
+}
+.card .tile {
+  background: color-mix(in srgb, var(--ink) 4.5%, transparent);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+a.card:hover,
+a.tile:hover,
+.pressable:hover {
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+
+/* Liquid glass: the floating tab bar and other controls that sit above content. */
+.liquid {
+  background: color-mix(in srgb, var(--card) 38%, transparent);
+  -webkit-backdrop-filter: blur(30px) saturate(1.9) brightness(1.08);
+  backdrop-filter: blur(30px) saturate(1.9) brightness(1.08);
+  box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.28), inset 0 -1px 0.5px rgba(255, 255, 255, 0.06), inset 0 0 0 1px rgba(255, 255, 255, 0.07), 0 18px 44px -14px rgba(0, 0, 0, 0.6);
+}
+.liquid-on {
+  background: color-mix(in srgb, var(--ink) 13%, transparent);
+  box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.25);
+}
+
+/* The native iPhone shell brings its own tab bar. */
+html[data-shell="ios"] .web-tabbar {
+  display: none;
+}
+html[data-shell="ios"] .app-main {
+  padding-bottom: calc(1.75rem + env(safe-area-inset-bottom));
+}
+
+/* Explanations fold away behind a small "i". */
+details.info > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  list-style: none;
+  cursor: pointer;
+}
+details.info > summary::-webkit-details-marker {
+  display: none;
+}
+.info-dot {
+  display: inline-grid;
+  place-items: center;
+  width: 1.375rem;
+  height: 1.375rem;
+  border-radius: 999px;
+  color: var(--ink-3);
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  transition: color 0.15s ease, background-color 0.15s ease;
+  flex: none;
+}
+details.info[open] .info-dot,
+details.info > summary:hover .info-dot {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 14%, transparent);
+}
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 999px;
+  border: 0;
+  cursor: pointer;
+  color: var(--ink-3);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+.icon-btn:hover,
+.icon-btn[aria-pressed="true"] {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 13%, transparent);
+}
+
+/* Lines carry a soft light of their own. */
+.glow {
+  opacity: 0.32;
+  filter: blur(7px);
+}
+
+/* ---- score hero: one large ring and its two companions ---- */
+.orb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+}
+.orb > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.orb-glow {
+  filter: blur(14px);
+  opacity: 0.7;
+  animation: breathe 5.5s ease-in-out infinite;
+}
+.orb-core {
+  position: absolute;
+  inset: 16%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 38%, color-mix(in srgb, var(--orb) 26%, transparent), transparent 68%);
+  animation: breathe 5.5s ease-in-out infinite;
+}
+@keyframes breathe {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 0.95; }
+}
+.count-up {
+  animation: rise 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* ---- ring page hero ---- */
+.ring-stage {
+  position: relative;
+  height: min(78vw, 25rem);
+  margin: -1rem -1rem -0.75rem;
+}
+.ring-stage::before {
+  content: "";
+  position: absolute;
+  inset: 8% 14%;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--c-recovery) 30%, transparent), transparent 66%);
+  filter: blur(30px);
+  animation: breathe 6s ease-in-out infinite;
+}
+.ring-readout {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orb-glow,
+  .orb-core,
+  .ring-stage::before {
+    animation: none;
+  }
+}
+
+/* A chart with nothing to caption: its table switch rides up beside the card's title. */
+.chart-lift {
+  display: flex;
+  justify-content: flex-end;
+  height: 0;
+  pointer-events: none;
+}
+.chart-lift > div {
+  display: none;
+}
+.chart-lift > .icon-btn {
+  pointer-events: auto;
+  transform: translateY(-2.6rem);
+}

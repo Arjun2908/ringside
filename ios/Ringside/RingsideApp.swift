@@ -29,9 +29,16 @@ struct RootView: View {
     var body: some View {
         ZStack {
             model.backgroundColor.ignoresSafeArea()
-            WebContainer(model: model)
-                .ignoresSafeArea()
-                .opacity(model.hasLoadedOnce ? 1 : 0)
+            Group {
+                if model.signedIn {
+                    MainTabs(model: model)
+                } else {
+                    // Signed out there is one page (sign-in), so no tab bar.
+                    WebContainer(model: model, tab: .today)
+                        .ignoresSafeArea()
+                }
+            }
+            .opacity(model.hasLoadedOnce ? 1 : 0)
             if let problem = model.problem {
                 ProblemView(message: problem) { model.retry() }
             } else if !model.hasLoadedOnce {
@@ -42,6 +49,41 @@ struct RootView: View {
         .sheet(item: $model.sharedFile) { file in
             ShareSheet(items: [file.url])
         }
+    }
+}
+
+/// The system tab bar. On iOS 26 it is Liquid Glass and floats over the page; each tab keeps
+/// its own web view, so switching back returns to where you were.
+struct MainTabs: View {
+    @ObservedObject var model: AppModel
+
+    var body: some View {
+        TabView(selection: model.tabSelection) {
+            ForEach(AppTab.allCases) { tab in
+                WebContainer(model: model, tab: tab)
+                    .ignoresSafeArea()
+                    .tabItem { Label(tab.title, systemImage: tab.symbol) }
+                    .tag(tab)
+            }
+        }
+        .tint(model.colorScheme == .light ? Color.rsBackground : Color.rsInk)
+        .sensoryFeedback(.selection, trigger: model.selection)
+        .modifier(MinimizingTabBar())
+    }
+}
+
+/// iOS 26: let the glass tab bar shrink out of the way while the page scrolls down.
+private struct MinimizingTabBar: ViewModifier {
+    func body(content: Content) -> some View {
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+            content.tabBarMinimizeBehavior(.onScrollDown)
+        } else {
+            content
+        }
+        #else
+        content
+        #endif
     }
 }
 
