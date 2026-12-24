@@ -1,36 +1,155 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Ringside
 
-## Getting Started
+A personal analytics companion for Oura Ring data. It pulls your full history through the Oura API v2 and answers questions the daily scores leave out:
 
-First, run the development server:
+- Where does today sit against **your own** normal, metric by metric?
+- What actually moves your HRV, sleep or readiness, tested with proper statistics?
+- Did a change you made work? Before-and-after with effect sizes and plausible ranges.
+- What does each tag you log (alcohol, late caffeine, anything custom) do to the night after?
+- How much sleep do you owe, how regular is your timing, what is your best bedtime?
+- How do two people's days line up, with each person choosing exactly what the other sees?
+
+It installs to an iPhone Home Screen as a web app and follows the system light or dark theme.
+
+| Today | Lab |
+| --- | --- |
+| ![Today on a phone](docs/screens/today-phone.png) | ![Lab on a phone](docs/screens/lab-phone.png) |
+
+![Sleep, desktop, dark](docs/screens/sleep-desktop-dark.png)
+
+The screenshots show the built-in sample data for two invented people.
+
+> Not affiliated with, endorsed by or supported by Oura. Patterns in wearable data are not medical advice.
+
+## Try it in two minutes
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000 and choose **Explore with sample data**. With no environment variables set, the app uses an embedded Postgres stored in `./.data` and a generated two-person dataset that goes through the same ingest pipeline as real data.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Use it with your own ring
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+You need an Oura account with an **active Oura Membership** (Oura's API returns nothing for Gen3 and newer rings without one), a Vercel account and about fifteen minutes.
 
-## Learn More
+1. **Create the Vercel project.** Import this repository in Vercel. Do not deploy yet, or let the first deploy fail; it needs the variables below.
+2. **Add a database.** In the Vercel project, add Postgres from the Marketplace (Neon works well). It sets `DATABASE_URL` for you. Tables are created automatically on first request.
+3. **Register an Oura API application** at https://cloud.ouraring.com/oauth/applications.
+   - Redirect URI: `https://YOUR-DOMAIN/api/auth/callback` (must match exactly).
+   - Scopes: tick all of them (`email personal daily heartrate workout tag session spo2Daily`).
+   - Copy the client ID and client secret.
+4. **Set environment variables** in Vercel (see `.env.example`):
 
-To learn more about Next.js, take a look at the following resources:
+   | Variable | Value |
+   | --- | --- |
+   | `APP_SECRET` | `openssl rand -base64 48` |
+   | `APP_URL` | `https://YOUR-DOMAIN` (no trailing slash) |
+   | `OURA_CLIENT_ID`, `OURA_CLIENT_SECRET` | from step 3 |
+   | `ALLOWED_EMAILS` | the Oura account emails allowed in, comma-separated |
+   | `CRON_SECRET` | any long random string |
+   | `DEMO_MODE` | `0` to hide the sample-data button |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+5. **Deploy, then sign in with Oura.** The latest days appear within a minute. The full history imports in the background, 30 days at a time, newest first; you can use the app while it runs and it resumes if interrupted.
+6. **Install it.** On iPhone: open the site in Safari, Share, **Add to Home Screen**.
+7. **Add your partner.** Together, **Create an invite link**, send it. They sign in with their own Oura account (and their own membership) and choose what to share. Add their email to `ALLOWED_EMAILS` first.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Without `ALLOWED_EMAILS`, the first two Oura accounts to sign in can use the deployment and everyone after is refused.
 
-## Deploy on Vercel
+## What is in it
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| Page | What it does |
+| --- | --- |
+| Today | A 24-hour dial of last night's stages, the day's movement and heart rate; Oura's three scores with 30-day context; rule-based observations; every key metric against your trailing normal range |
+| Sleep | Stages over time, a rolling sleep-debt ledger, bed and wake timing, a regularity index, weekend shift, readiness by bedtime, any night's hypnogram with heart rate and HRV |
+| Recovery | HRV and lowest heart rate with normal-range bands and detected level shifts, temperature, timing of the heart-rate low, nights that looked like strain with what you tagged the day before |
+| Stress | Restored against stressed time by day and weekday, day labels, the cost of a short night, a balance calendar, resilience |
+| Activity | Steps against goal, intensity minutes, acute-to-chronic load, weekday profile, workouts |
+| Heart | Hour-by-day heart-rate grid, typical day, daytime heart rate, VO2 max, cardiovascular age |
+| Trends | Any of 43 metrics over any period: averages against the prior period and a year earlier, shifts, calendar, weekday and seasonal profiles, year over year, distribution |
+| Lab | What moves with a chosen outcome, same day or the day after, ranked and evidence-graded; a scatter for any pair; a correlation matrix |
+| Experiments | Before-and-after for changes you log, and the measured effect of every tag on the following night |
+| Records | Lifetime totals, streaks, personal records, year to date against last year, a twelve-month table |
+| Together | Two people side by side: shared time in bed, who turns in first, whose readiness leads, whether good and bad days coincide |
+| Settings | Units, sleep need, step goal, sync status, CSV and JSON export, delete everything |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Every chart has a hover or tap readout, and every chart except the Today dial has a table view. Line, bar, timing and hypnogram charts can also be stepped through with the arrow keys.
+
+## How the numbers are made
+
+- **Normal range**: the mean and standard deviation of the 30 days before the day being judged. A day never counts toward its own baseline.
+- **Drivers (Lab)**: Spearman rank correlation, so one wild day cannot fake a pattern. Each series is first reduced to its deviation from its own trailing 28-day mean, so two metrics that merely drift together over months do not count. P-values are multiplied by the number of pairs tested (Bonferroni). Pairs related by definition, such as a score and its ingredients, are excluded.
+- **Before and after (Experiments, tags)**: difference in means with Cohen's d, a two-sided permutation p-value and a 90% bootstrap interval. Seeded, so results do not flicker between page loads. A change is called real at p < 0.1 and |d| ≥ 0.2; otherwise it is reported as no clear change.
+- **Level shifts**: recursive CUSUM splitting; a split is kept only if both sides have at least two weeks of data and differ by at least 4.5 pooled standard errors.
+- **Sleep need**: the 60th percentile of your sleep on nights before your better-recovered days, bounded to 7 h to 9 h 15 m; you can override it.
+- **Sleep debt**: nightly shortfall against need, a long night repaying at most 90 minutes, the balance fading 15% a day.
+- **Regularity**: the Sleep Regularity Index computed from bed and wake times; clock-time averages use circular statistics so they work across midnight.
+
+Oura's own scores are shown as the API returns them. Nothing here tries to reproduce how Oura computes them.
+
+## How syncing works
+
+- **Sign-in** is OAuth2 authorization code flow. Access and refresh tokens are encrypted at rest (AES-256-GCM, key derived from `APP_SECRET`). Oura's refresh tokens are single-use, so refreshes happen under a database row lock.
+- **Backfill** walks backwards in 30-day windows with a saved cursor. Each call to `/api/sync` does as many windows as fit in its time budget and always at least one. It stops after six empty months, or two empty months past the oldest ring setup date.
+- **While the app is open** it refreshes the last few days (at most every ten minutes) and keeps the backfill moving.
+- **Webhooks** (`/api/webhooks/oura`) apply single-document changes about half a minute after the Oura app syncs. Deliveries are verified by HMAC signature and timestamp.
+- **A daily cron** (`/api/cron/sync`, see `vercel.json`) refreshes everyone, continues any unfinished backfill, and creates or renews the webhook subscriptions. Webhooks therefore switch on after the first cron run on a deployed HTTPS URL.
+- A document type the API refuses (a scope that was not granted) is skipped for a week instead of failing the sync. If every type is refused, the app says the membership or grant has lapsed.
+
+Raw API documents are stored as returned (`documents`), and one flattened row per person per day (`daily`) is rebuilt from them, so derived metrics can change without re-fetching.
+
+## Oura's API terms, and what they mean here
+
+Read the [Oura API and MCP Agreement](https://cloud.ouraring.com/legal/api-agreement) yourself; this is a summary, not legal advice.
+
+- **No AI on API data.** The agreement bars feeding API data to any AI model. Ringside uses statistics only, no language model, and you should not paste API exports into one.
+- **No replicating or competing with Oura.** This is built as a companion: it shows Oura's scores as given and adds analyses Oura does not offer. It does not copy Oura's interface or reverse-engineer its scoring.
+- **Consent for sharing.** One person's data is shown to another only with that person's express consent. Here, each person signs in themselves and ticks what to share; unshared metrics are stripped on the server before any page sees them.
+- **Retention and deletion.** Settings has "Delete everything", which removes all stored documents, metrics and tokens.
+- **No Oura name in the app's name or logo.** Hence "Ringside".
+- An unapproved API application is limited to 10 users.
+
+## What has and has not been verified
+
+Built from Oura's published OpenAPI specification (v1.35) and documentation, and tested against a stand-in for the API that serves generated documents in the documented shapes. **It has not yet been run against the live Oura API**, because that needs a registered application and a member account. Expect to check these on first real use:
+
+- The exact OAuth scopes needed for newer endpoints (stress, resilience, cardiovascular age, VO2 max, ring configuration). Unavailable types show up under Settings, Oura connection.
+- Webhook signature details (header casing, timestamp format). The code accepts epoch seconds, epoch milliseconds or an ISO date.
+- Whether heart-rate and collection requests accept the ranges used (30-day windows; heart rate in 14-day slices).
+- The identity of `user_id` in webhook payloads is assumed to be the `id` from `personal_info`.
+
+## Development
+
+```bash
+npm run dev         # local server, embedded database, sample data
+npm test            # 57 unit and integration tests (Vitest, in-memory Postgres)
+npm run typecheck
+npm run lint
+npm run build
+npm run demo:check  # seed the sample data and print what the analytics find
+```
+
+```
+src/lib/oura/        API client, OAuth, token storage, webhook subscriptions, types
+src/lib/sync.ts      backfill, recent sync, webhook events
+src/lib/derive.ts    raw documents → daily metrics; heart-rate bucketing
+src/lib/store.ts     document storage and daily rebuilds
+src/lib/analytics/   statistics and every analysis the pages show
+src/lib/demo/        the sample-data generator
+src/lib/db/          schema (Drizzle) and idempotent migrations
+src/components/charts/  SVG charts: line, bar, range, heat calendar and grid, scatter, hypnogram, day ring
+src/app/(app)/       the pages
+src/app/api/         sign-in, sync, webhooks, cron, export
+```
+
+Schema changes go at the end of `MIGRATIONS` in `src/lib/db/ddl.ts` and must be idempotent.
+
+Chart colors are a categorical palette validated for color-vision-deficiency separation against the app's own light and dark surfaces; identity is never carried by color alone (legends, table views, icons with status).
+
+## Not built yet
+
+- Push notifications for custom alerts (needs a service worker and VAPID keys; the alert rules already exist in `insightFeed`).
+- A native iOS client. The server routes are plain JSON and OAuth, so one can sit on top.
+- Sessions (meditation, breathing) are synced into `documents` but not yet shown. Oura's sleep-time recommendation endpoint is not synced.
+- An in-app way to add tags; for now tags come from the Oura app.

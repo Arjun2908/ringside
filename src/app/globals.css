@@ -1,26 +1,309 @@
 @import "tailwindcss";
 
+/*
+  Ringside design tokens.
+  A cool, paper-like plane with ink-navy text; data is the only loud thing on the page.
+  Chart colors come from a validated categorical palette (checked for color-vision
+  deficiency separation against these exact surfaces, light and dark).
+*/
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+  color-scheme: light;
+  --plane: #f1f3f7;
+  --raised: #ffffff;
+  --ink: #131a2b;
+  --ink-2: #566079;
+  --rule: #d8dde7;
+  --axis: #b4bccb;
+  --grid: #e1e5ed;
+  --muted: #b9c1cf;
+  --wash: rgba(19, 26, 43, 0.045);
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --s1: #257de0;
+  --s2: #f47230;
+  --s3: #00b894;
+  --s4: #f2a600;
+  --s5: #ee7fac;
+  --s6: #008a17;
+  --s7: #6a4ce2;
+  --s8: #ec4647;
+
+  --deep: #1757ac;
+  --light: #6aabf1;
+  --rem: #00b894;
+  --awake: #f47230;
+
+  /* one hue, three ordered steps: low → high */
+  --o1: #84b9f3;
+  --o2: #257de0;
+  --o3: #0f4a96;
+
+  --good: #0aac23;
+  --good-ink: #006c10;
+  --warn: #fbb315;
+  --warn-ink: #7a5200;
+  --crit: #dc3c3d;
+  --crit-ink: #b3261e;
+
+  --font-display: "Bricolage Grotesque Variable", "IBM Plex Sans Variable", system-ui, sans-serif;
+  --font-text: "IBM Plex Sans Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    color-scheme: dark;
+    --plane: #0f1420;
+    --raised: #182030;
+    --ink: #e9ecf3;
+    --ink-2: #98a2b8;
+    --rule: #262e40;
+    --axis: #3d475c;
+    --grid: #1f2636;
+    --muted: #4a556b;
+    --wash: rgba(233, 236, 243, 0.06);
+
+    --s1: #338ced;
+    --s2: #e76624;
+    --s3: #00a888;
+    --s4: #d28e05;
+    --s5: #e24d8b;
+    --s6: #0aac23;
+    --s7: #9887ef;
+    --s8: #eb6263;
+
+    --deep: #1b64be;
+    --light: #519ced;
+    --rem: #00a888;
+    --awake: #e76624;
+
+    --o1: #1757ac;
+    --o2: #338ced;
+    --o3: #9dc8f7;
+
+    --good-ink: #53c556;
+    --warn-ink: #fbb315;
+    --crit-ink: #f08a8a;
   }
 }
 
+@theme inline {
+  --color-plane: var(--plane);
+  --color-raised: var(--raised);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-rule: var(--rule);
+  --color-wash: var(--wash);
+  --font-sans: var(--font-text);
+  --font-display: var(--font-display);
+  /* Type scale, ratio 1.2 from a 15px base */
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.9375rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.6875rem;
+  --text-3xl: 2.0625rem;
+  --text-4xl: 2.5rem;
+  --breakpoint-lg: 64rem;
+}
+
+html {
+  background: var(--plane);
+  -webkit-text-size-adjust: 100%;
+}
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--plane);
+  color: var(--ink);
+  font-family: var(--font-text);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  font-feature-settings: "ss02" 0;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+.display {
+  font-family: var(--font-display);
+  font-variation-settings: "wdth" 88;
+  letter-spacing: -0.015em;
+  line-height: 1.05;
+  font-weight: 640;
+}
+h2 {
+  font-family: var(--font-display);
+  font-variation-settings: "wdth" 92;
+  font-weight: 600;
+  font-size: 1.125rem;
+  letter-spacing: -0.005em;
+  line-height: 1.25;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+.dek {
+  max-width: 62ch;
+  text-wrap: pretty;
+}
+
+a {
+  color: inherit;
+}
+.link {
+  text-decoration: underline;
+  text-decoration-color: var(--axis);
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+.link:hover {
+  text-decoration-color: var(--ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--s1);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* Buttons: ink on plane. Quiet by default, one filled style for the main action. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 2.5rem;
+  padding: 0 0.9rem;
+  border: 1px solid var(--axis);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  text-decoration: none;
+}
+.btn:hover {
+  background: var(--wash);
+}
+.btn-solid {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--plane);
+}
+.btn-solid:hover {
+  background: var(--ink);
+  opacity: 0.9;
+}
+.btn-danger {
+  color: var(--crit-ink);
+  border-color: color-mix(in srgb, var(--crit) 45%, var(--rule));
+}
+.btn-sm {
+  min-height: 2rem;
+  padding: 0 0.65rem;
+  font-size: 0.8125rem;
+}
+
+.field {
+  min-height: 2.5rem;
+  padding: 0 0.65rem;
+  border: 1px solid var(--axis);
+  border-radius: 6px;
+  background: var(--raised);
+  color: var(--ink);
+  font: inherit;
+}
+select.field {
+  padding-right: 1.6rem;
+}
+
+/* Range and option tabs */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem;
+}
+.tabs a,
+.tabs button {
+  padding: 0.3rem 0.65rem;
+  border-radius: 6px;
+  color: var(--ink-2);
+  text-decoration: none;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font-family: inherit;
+}
+.tabs a:hover,
+.tabs button:hover {
+  background: var(--wash);
+}
+.tabs [aria-current="true"],
+.tabs [aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--plane);
+}
+
+table.data {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+}
+table.data th {
+  text-align: left;
+  font-weight: 500;
+  color: var(--ink-2);
+  padding: 0.35rem 0.75rem 0.35rem 0;
+  border-bottom: 1px solid var(--axis);
+  white-space: nowrap;
+}
+table.data td {
+  padding: 0.35rem 0.75rem 0.35rem 0;
+  border-bottom: 1px solid var(--rule);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+table.data td.wrap {
+  white-space: normal;
+}
+table.data .r + :not(.r) {
+  padding-left: 1rem;
+}
+table.data th.r,
+table.data td.r {
+  text-align: right;
+  padding-right: 0;
+  padding-left: 0.75rem;
+}
+
+.chart-tip {
+  position: absolute;
+  z-index: 20;
+  pointer-events: none;
+  background: var(--raised);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  padding: 0.4rem 0.55rem;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  box-shadow: 0 4px 14px rgba(10, 16, 30, 0.14);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Leave room for the fixed tab bar on phones, including the home-indicator inset. */
+.app-main {
+  padding-bottom: calc(4.75rem + env(safe-area-inset-bottom));
+}
+@media (min-width: 64rem) {
+  .app-main {
+    padding-bottom: 4rem;
+  }
 }

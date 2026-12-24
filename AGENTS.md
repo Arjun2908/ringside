@@ -1,3 +1,13 @@
+# Ringside: notes for agents
+
+- Personal analytics companion for Oura Ring data. Next.js App Router, TypeScript, Postgres via Drizzle (embedded PGlite when `DATABASE_URL` is unset). See README.md for the map of `src/`.
+- Oura's API agreement bars feeding API data to any AI model. Do not add LLM features over stored data, and do not ask the user to paste their Oura data into a chat. Develop against the sample data (`Explore with sample data`) or the fake source in `tests/sync.test.ts`.
+- Partner data must pass through `loadSharedRows` (src/lib/view.ts) so unshared metrics are stripped server-side. Never read another user's rows directly in a page.
+- Props from server pages to client charts must be serializable: pass data and `Fmt` descriptors, never functions.
+- Schema changes: append idempotent SQL to `MIGRATIONS` in `src/lib/db/ddl.ts` and mirror it in `schema.ts`.
+- Chart colors come from CSS variables in `globals.css`, validated for light and dark. Do not invent new series colors.
+- Before finishing: `npm run typecheck && npm run lint && npm test && npm run build`.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
