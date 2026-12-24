@@ -1,0 +1,31 @@
+name: iOS
+
+on:
+  push:
+    branches: [ios]
+    paths: ["ios/**", ".github/workflows/ios.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  probe:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: |
+          mkdir -p out
+          { xcodebuild -version; sw_vers; ls /Applications | grep -i xcode; xcrun simctl list devices available | grep -E "iPhone|^--" | head -40; which xcodegen || true; } > out/toolchain.txt 2>&1
+      - name: Publish results
+        if: always()
+        run: |
+          cd out
+          git init -q -b ios-ci
+          git config user.name "ringside-ci"
+          git config user.email "ci@users.noreply.github.com"
+          git add -A
+          git commit -q -m "CI results for ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ios-ci
