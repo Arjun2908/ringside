@@ -47,6 +47,7 @@ struct WebContainer: UIViewRepresentable {
 
     func updateUIView(_ web: WKWebView, context: Context) {}
 
+    @MainActor
     final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate {
         private let model: AppModel
         private var downloadURL: URL?
@@ -58,7 +59,10 @@ struct WebContainer: UIViewRepresentable {
         @objc func pulledToRefresh(_ sender: UIRefreshControl) {
             model.web?.reload()
             // Never leave the spinner hanging if the load stalls.
-            DispatchQueue.main.asyncAfter(deadline: .now() + 6) { sender.endRefreshing() }
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 6_000_000_000)
+                sender.endRefreshing()
+            }
         }
 
         /// Ringside's own pages and Oura's sign-in stay in the app; everything else opens in the browser.
