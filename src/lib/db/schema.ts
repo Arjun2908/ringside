@@ -79,6 +79,16 @@ export const heartDays = pgTable(
 );
 
 /** Ring battery, bucketed to 15 minutes of local time. samples: [minuteOfDay, level, onCharger 0|1][] */
+/** Read-only keys for the phone app's widgets. Only a hash is stored. */
+export const deviceTokens = pgTable("device_tokens", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").notNull(),
+  tokenHash: text("token_hash").notNull().unique(),
+  name: text("name").notNull().default(""),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+});
+
 export const batteryDays = pgTable(
   "battery_days",
   {

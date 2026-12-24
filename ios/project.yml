@@ -1,0 +1,105 @@
+# XcodeGen spec. Regenerate the Xcode project with:  cd ios && xcodegen generate
+name: Ringside
+options:
+  bundleIdPrefix: com.arjun2908
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+  generateEmptyDirectories: true
+settings:
+  base:
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+    CODE_SIGN_STYLE: Automatic
+    # Set your Apple team once here (or in Xcode, Signing & Capabilities) and it applies to every target.
+    DEVELOPMENT_TEAM: ""
+    TARGETED_DEVICE_FAMILY: "1"
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+targets:
+  Ringside:
+    type: application
+    platform: iOS
+    sources:
+      - path: Ringside
+      - path: Shared
+    info:
+      path: Ringside/Info.plist
+      properties:
+        CFBundleDisplayName: Ringside
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        # The deployment this app opens. Change it here if the site moves.
+        RingsideBaseURL: https://ringside-ashy.vercel.app
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        CFBundleURLTypes:
+          - CFBundleURLName: com.arjun2908.ringside
+            CFBundleURLSchemes: [ringside]
+        ITSAppUsesNonExemptEncryption: false
+    entitlements:
+      path: Ringside/Ringside.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.arjun2908.ringside
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.arjun2908.ringside
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+    dependencies:
+      - target: RingsideWidgets
+  RingsideWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: RingsideWidgets
+      - path: Shared
+    info:
+      path: RingsideWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: Ringside
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        RingsideBaseURL: https://ringside-ashy.vercel.app
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: RingsideWidgets/RingsideWidgets.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.arjun2908.ringside
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.arjun2908.ringside.widgets
+        SKIP_INSTALL: YES
+  RingsideTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: RingsideTests
+    dependencies:
+      - target: Ringside
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.arjun2908.ringside.tests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/Ringside.app/Ringside
+        BUNDLE_LOADER: $(TEST_HOST)
+schemes:
+  Ringside:
+    build:
+      targets:
+        Ringside: all
+        RingsideWidgets: all
+        RingsideTests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - RingsideTests
+    archive:
+      config: Release

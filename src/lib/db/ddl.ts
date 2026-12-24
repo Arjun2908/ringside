@@ -89,4 +89,15 @@ export const MIGRATIONS: string[] = [
     PRIMARY KEY (user_id, day)
   );
   `,
+  `
+  CREATE TABLE IF NOT EXISTS device_tokens (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id uuid NOT NULL,
+    token_hash text NOT NULL UNIQUE,
+    name text NOT NULL DEFAULT '',
+    created_at timestamptz NOT NULL DEFAULT now(),
+    last_used_at timestamptz
+  );
+  CREATE INDEX IF NOT EXISTS device_tokens_user ON device_tokens (user_id);
+  `,
 ];

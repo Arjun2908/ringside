@@ -5,7 +5,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { and, eq } from "drizzle-orm";
 import { getDb } from "@/lib/db";
-import { batteryDays, daily, documents, experiments, heartDays, oauthTokens, syncState, users, type SharingKey, type UserSettings } from "@/lib/db/schema";
+import { batteryDays, daily, deviceTokens, documents, experiments, heartDays, oauthTokens, syncState, users, type SharingKey, type UserSettings } from "@/lib/db/schema";
 import { ensureInvite, joinHousehold, leaveHousehold, SHARING } from "@/lib/household";
 import { clearSession, requireUser } from "@/lib/session";
 
@@ -87,7 +87,7 @@ export async function deleteEverything(form: FormData) {
   if (user.isDemo) redirect("/settings");
   if (String(form.get("confirm") ?? "").trim().toLowerCase() !== "delete") redirect("/settings?delete=unconfirmed");
   const db = await getDb();
-  for (const t of [documents, daily, heartDays, batteryDays, experiments, syncState, oauthTokens]) await db.delete(t).where(eq(t.userId, user.id));
+  for (const t of [documents, daily, heartDays, batteryDays, experiments, syncState, oauthTokens, deviceTokens]) await db.delete(t).where(eq(t.userId, user.id));
   await db.delete(users).where(eq(users.id, user.id));
   await clearSession();
   redirect("/signin?deleted=1");

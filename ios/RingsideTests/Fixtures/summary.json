@@ -1,0 +1,103 @@
+{
+  "v": 1,
+  "name": "Alex",
+  "generatedAt": "2026-12-24T22:07:34.366Z",
+  "empty": false,
+  "day": "2026-12-24",
+  "dayLabel": "Thu, Dec 24",
+  "headline": "You slept 7h 10m, 35m under your need. HRV is in your normal range.",
+  "scores": {
+    "readiness": {
+      "value": 82,
+      "delta": -1,
+      "verdict": 0
+    },
+    "sleep": {
+      "value": 82,
+      "delta": 1,
+      "verdict": 0
+    },
+    "activity": {
+      "value": 91,
+      "delta": 10,
+      "verdict": 1
+    }
+  },
+  "sleep": {
+    "minutes": 430,
+    "text": "7h 10m",
+    "needMinutes": 465,
+    "debtMinutes": 224
+  },
+  "vitals": [
+    {
+      "key": "hrv",
+      "label": "HRV",
+      "text": "66 ms",
+      "verdict": 0
+    },
+    {
+      "key": "lowHr",
+      "label": "Lowest HR",
+      "text": "48 bpm",
+      "verdict": 0
+    },
+    {
+      "key": "steps",
+      "label": "Steps yesterday",
+      "text": "6,833",
+      "verdict": 0
+    },
+    {
+      "key": "stressMin",
+      "label": "Stressed yesterday",
+      "text": "1h 40m",
+      "verdict": 0
+    },
+    {
+      "key": "recoveryMin",
+      "label": "Restored yesterday",
+      "text": "2h 00m",
+      "verdict": 0
+    },
+    {
+      "key": "tempDev",
+      "label": "Skin temp",
+      "text": "+0.22 °F",
+      "verdict": 0
+    }
+  ],
+  "week": {
+    "labels": [
+      "Fri",
+      "Sat",
+      "Sun",
+      "Mon",
+      "Tue",
+      "Wed",
+      "Thu"
+    ],
+    "readiness": [
+      85,
+      70,
+      83,
+      89,
+      89,
+      86,
+      82
+    ],
+    "sleepMinutes": [
+      430,
+      445,
+      470,
+      395,
+      460,
+      410,
+      430
+    ]
+  },
+  "battery": {
+    "level": 30,
+    "charging": false
+  }
+}
