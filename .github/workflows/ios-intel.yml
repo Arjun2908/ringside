@@ -1,0 +1,104 @@
+name: iOS (Intel runner)
+
+# Builds the iOS app on a Mac runner, runs its tests in a simulator, and leaves
+# the results (widget renders, a launch screenshot, a trimmed log, the generated
+# Xcode project) on the `ios-ci` branch.
+on:
+  push:
+    branches: [ios]
+    paths: [".github/workflows/ios-intel.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ios-intel-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          mkdir -p out/widgets
+          XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          [ -n "$XCODE" ] && sudo xcode-select -s "$XCODE"
+          xcodebuild -version | tee out/toolchain.txt
+
+      - name: Generate the Xcode project
+        run: |
+          which xcodegen >/dev/null 2>&1 || brew install xcodegen
+          cd ios && xcodegen generate 2>&1 | tee ../out/xcodegen.log
+
+      - name: Pick a simulator
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys, re
+          data = json.load(sys.stdin)["devices"]
+          best = None
+          for runtime, devices in data.items():
+              m = re.search(r"iOS-(\d+)-(\d+)", runtime)
+              if not m: continue
+              version = (int(m.group(1)), int(m.group(2)))
+              for d in devices:
+                  if d["name"] in ("iPhone 17", "iPhone 16"):
+                      key = (version, d["name"])
+                      if best is None or key > best[0]: best = (key, d["udid"])
+          print(best[1] if best else "")')
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl list devices available | grep "$UDID" | tee -a out/toolchain.txt
+
+      - name: Build and test
+        run: |
+          set -o pipefail
+          cd ios
+          TEST_RUNNER_SNAPSHOT_DIR="$GITHUB_WORKSPACE/out/widgets" xcodebuild test \
+            -project Ringside.xcodeproj -scheme Ringside \
+            -destination "id=$UDID" -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$RUNNER_TEMP/xcodebuild.log" | grep -E "error:|warning: |Test Case .* (passed|failed)|\*\* (TEST|BUILD)|SNAPSHOT_DIR_USED" || true
+          grep -q "\*\* TEST SUCCEEDED \*\*" "$RUNNER_TEMP/xcodebuild.log"
+
+      - name: Launch the app and take a screenshot
+        if: success()
+        run: |
+          xcrun simctl boot "$UDID" 2>/dev/null || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl ui "$UDID" appearance dark || true
+          xcrun simctl install "$UDID" ios/build/Build/Products/Debug-iphonesimulator/Ringside.app
+          xcrun simctl launch "$UDID" com.arjun2908.ringside
+          sleep 4
+          xcrun simctl io "$UDID" screenshot out/app-1-launching.png
+          sleep 26
+          xcrun simctl io "$UDID" screenshot out/app-2-loaded.png
+          xcrun simctl openurl "$UDID" "ringside://open?path=/privacy"
+          sleep 12
+          xcrun simctl io "$UDID" screenshot out/app-3-deep-link.png
+
+      - name: Collect results
+        if: always()
+        run: |
+          LOG="$RUNNER_TEMP/xcodebuild.log"
+          if [ -f "$LOG" ]; then
+            grep -E "error:|warning: |Test Case|Test Suite .* (passed|failed)|\*\* |SNAPSHOT_DIR_USED|Executed " "$LOG" | sort -u | head -400 > out/build-summary.txt || true
+            tail -60 "$LOG" > out/build-tail.txt
+            USED=$(grep -o "SNAPSHOT_DIR_USED=.*" "$LOG" | tail -1 | cut -d= -f2-)
+            if [ -n "$USED" ] && [ "$USED" != "$GITHUB_WORKSPACE/out/widgets" ] && [ -d "$USED" ]; then cp "$USED"/*.png out/widgets/ || true; fi
+          fi
+          if [ -d ios/Ringside.xcodeproj ]; then cp -R ios/Ringside.xcodeproj out/Ringside.xcodeproj; rm -rf out/Ringside.xcodeproj/xcuserdata out/Ringside.xcodeproj/project.xcworkspace/xcuserdata; fi
+          echo "${GITHUB_SHA}" > out/commit.txt
+
+      - name: Publish results to the ios-ci-intel branch
+        if: always()
+        run: |
+          cd out
+          git init -q -b ios-ci-intel
+          git config user.name "ringside-ci"
+          git config user.email "ci@users.noreply.github.com"
+          git add -A
+          git commit -q -m "CI results for ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ios-ci-intel
