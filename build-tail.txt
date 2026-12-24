@@ -1,0 +1,60 @@
+2026-12-24 22:49:09.956784+0000 Ringside[16558:46326] [Process] GPU process (0x1121001e0) took 3.455579 seconds to launch
+2026-12-24 22:49:12.056189+0000 Ringside[16558:46326] [Process] Networking process (0x112128100) took 3.701761 seconds to launch
+2026-12-24 22:49:12.981217+0000 Ringside[16558:46326] [Process] 0x1120b40c0 - [PID=16821] WebProcessProxy::didBecomeUnresponsive:
+2026-12-24 22:49:12.981474+0000 Ringside[16558:46326] [Process] 0x10283cc20 - [pageProxyID=6, webPageID=7, PID=16821] WebPageProxy::processDidBecomeUnresponsive:
+2026-12-24 22:49:18.268926+0000 Ringside[16558:46326] [ResourceLoadStatistics] Failed to request query parameters from WebPrivacy.
+2026-12-24 22:49:21.318596+0000 Ringside[16558:48448] [ResourceLoadStatistics] WebContent[16821] Unable to filter tracking query parameters (missing data)
+Test Suite 'All tests' started at 2026-12-24 22:49:21.460.
+Test Suite 'RingsideTests.xctest' started at 2026-12-24 22:49:21.467.
+Test Suite 'DeepLinkTests' started at 2026-12-24 22:49:21.470.
+Test Case '-[RingsideTests.DeepLinkTests testOnlyEverAPathOnOurSite]' started.
+Test Case '-[RingsideTests.DeepLinkTests testOnlyEverAPathOnOurSite]' passed (0.377 seconds).
+Test Case '-[RingsideTests.DeepLinkTests testRoundTrip]' started.
+Test Case '-[RingsideTests.DeepLinkTests testRoundTrip]' passed (0.003 seconds).
+Test Suite 'DeepLinkTests' passed at 2026-12-24 22:49:21.862.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.381 (0.392) seconds
+Test Suite 'FormattingTests' started at 2026-12-24 22:49:21.864.
+Test Case '-[RingsideTests.FormattingTests testDeltas]' started.
+Test Case '-[RingsideTests.FormattingTests testDeltas]' passed (0.009 seconds).
+Test Case '-[RingsideTests.FormattingTests testDurations]' started.
+Test Case '-[RingsideTests.FormattingTests testDurations]' passed (0.008 seconds).
+Test Suite 'FormattingTests' passed at 2026-12-24 22:49:22.234.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.017 (0.371) seconds
+Test Suite 'SummaryDecodingTests' started at 2026-12-24 22:49:22.235.
+Test Case '-[RingsideTests.SummaryDecodingTests testDecodesAnEmptyAccount]' started.
+Test Case '-[RingsideTests.SummaryDecodingTests testDecodesAnEmptyAccount]' passed (0.031 seconds).
+Test Case '-[RingsideTests.SummaryDecodingTests testDecodesGapsInTheWeek]' started.
+Test Case '-[RingsideTests.SummaryDecodingTests testDecodesGapsInTheWeek]' passed (0.010 seconds).
+Test Case '-[RingsideTests.SummaryDecodingTests testDecodesWhatTheServerSends]' started.
+Test Case '-[RingsideTests.SummaryDecodingTests testDecodesWhatTheServerSends]' passed (0.027 seconds).
+Test Suite 'SummaryDecodingTests' passed at 2026-12-24 22:49:23.479.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.069 (1.243) seconds
+Test Suite 'WidgetSnapshotTests' started at 2026-12-24 22:49:23.479.
+Test Case '-[RingsideTests.WidgetSnapshotTests testRenderWidgets]' started.
+IOSurfaceClientSetSurfaceNotify failed e00002c7
+2026-12-24 22:49:23.585768+0000 Ringside[16558:48276] fopen failed for data file: errno = 2 (No such file or directory)
+2026-12-24 22:49:23.586596+0000 Ringside[16558:48276] Errors found! Invalidating cache...
+2026-12-24 22:49:24.700828+0000 Ringside[16558:48276] fopen failed for data file: errno = 2 (No such file or directory)
+2026-12-24 22:49:24.701177+0000 Ringside[16558:48276] Errors found! Invalidating cache...
+2026-12-24 22:49:24.744584+0000 Ringside[16558:48276] [error] building pipeline stroke_lines-oa7pa7ge2ba4 took 1.161546 seconds
+2026-12-24 22:49:26.251470+0000 Ringside[16558:46326] [Invalid Configuration] Unable to render flattened version of PlatformViewRepresentableAdaptor<CircularUIKitProgressView>.
+SNAPSHOT_DIR_USED=/Users/runner/work/ringside/ringside/out/widgets
+Test Case '-[RingsideTests.WidgetSnapshotTests testRenderWidgets]' passed (3.072 seconds).
+Test Suite 'WidgetSnapshotTests' passed at 2026-12-24 22:49:26.553.
+	 Executed 1 test, with 0 failures (0 unexpected) in 3.072 (3.074) seconds
+Test Suite 'RingsideTests.xctest' passed at 2026-12-24 22:49:26.554.
+	 Executed 8 tests, with 0 failures (0 unexpected) in 3.538 (5.086) seconds
+Test Suite 'All tests' passed at 2026-12-24 22:49:26.555.
+	 Executed 8 tests, with 0 failures (0 unexpected) in 3.538 (5.094) seconds
+2026-12-24 22:49:27.867760+0000 Ringside[16558:48448] [ResourceLoadStatistics] WebContent[16821] Unable to hide query parameters from script (missing data)
+2026-12-24 22:49:27.898468+0000 Ringside[16558:46326] [ResourceLoadStatistics] Failed to request allowed query parameters from WebPrivacy.
+2026-12-24 22:49:30.254 xcodebuild[11536:30514] [MT] IDETestOperationsObserverDebug: 364.909 elapsed -- Testing started completed.
+2026-12-24 22:49:30.254 xcodebuild[11536:30514] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-24 22:49:30.254 xcodebuild[11536:30514] [MT] IDETestOperationsObserverDebug: 364.909 sec, +364.909 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/ringside/ringside/ios/build/Logs/Test/Test-Ringside-2026.12.24_22-42-34-+0000.xcresult
+
+** TEST SUCCEEDED **
+
+Testing started

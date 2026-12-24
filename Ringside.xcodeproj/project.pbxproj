@@ -1,0 +1,609 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		17A1969D1164094425F0B41D /* Summary.swift in Sources */ = {isa = PBXBuildFile; fileRef = A15B22D41BB9B47AF11F4810 /* Summary.swift */; };
+		26E5933DE2889041402EA42D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B4B744DB5D166E6ADB95855F /* Assets.xcassets */; };
+		2AD141E31CD1D3287616816A /* RingsideWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 02D02C2C48B1079954CB0850 /* RingsideWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		306A1DB484586788A500FCF3 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7400BEB64FAB58BFD2363629 /* Theme.swift */; };
+		3C12B5D6D46B7AE53504672E /* RingsideWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = D97C71D17C332EF1EA87CCD9 /* RingsideWidgets.swift */; };
+		441900646B3C5D5D5D03C48C /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6637854158F96405A88B882 /* AppModel.swift */; };
+		7A371B7A2DE46801D2E41C73 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7400BEB64FAB58BFD2363629 /* Theme.swift */; };
+		8B6410C185CDB4529454ABC6 /* WebContainer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91346F5D8339577FFCE52649 /* WebContainer.swift */; };
+		9F970DB421A31F26EF9D36FD /* SummaryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52C8FBB66212A113EFD46699 /* SummaryStore.swift */; };
+		A243045E7614947629A1A5B2 /* SummaryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52C8FBB66212A113EFD46699 /* SummaryStore.swift */; };
+		A673FA42CAEA61A73DB8CDD0 /* Config.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A6FAF59EC2AF4D33FD85B13 /* Config.swift */; };
+		AA807CD8DD03F17469DAC564 /* WidgetViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = E051D03365EC7E40A642EBD9 /* WidgetViews.swift */; };
+		ADF9F72C06C5A3F1123BC391 /* Config.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A6FAF59EC2AF4D33FD85B13 /* Config.swift */; };
+		B3A1C5D086962C60DAE93E3F /* RingsideApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA853A17ED6C1E51C61B2CBE /* RingsideApp.swift */; };
+		D4299F3B6D8E0BCFE1F5AC86 /* summary.json in Resources */ = {isa = PBXBuildFile; fileRef = 23D2DB538039B1633FF0C101 /* summary.json */; };
+		D643EEF08B074112539B16AA /* RingsideTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF9CEA27BAE8512965B2210B /* RingsideTests.swift */; };
+		D69B5C5938F7234FEEEC9002 /* Summary.swift in Sources */ = {isa = PBXBuildFile; fileRef = A15B22D41BB9B47AF11F4810 /* Summary.swift */; };
+		E2C8A409A87E720086D002FE /* WidgetViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = E051D03365EC7E40A642EBD9 /* WidgetViews.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		7BA37ACCE34C67FC1129185C /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 018B6492F67553697E4732DF /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 8F9E68334136CB66D4E21BEB;
+			remoteInfo = Ringside;
+		};
+		981DFAD61A290D2D178FDF46 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 018B6492F67553697E4732DF /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 007DB4E93773331D5BDFF950;
+			remoteInfo = RingsideWidgets;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		5501DAD6A92E1E33BC7F65B3 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				2AD141E31CD1D3287616816A /* RingsideWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		02D02C2C48B1079954CB0850 /* RingsideWidgets.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = RingsideWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		0A6FAF59EC2AF4D33FD85B13 /* Config.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Config.swift; sourceTree = "<group>"; };
+		0E3F56A86EA6ADDC17EBCB5E /* RingsideTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = RingsideTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		23D2DB538039B1633FF0C101 /* summary.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = summary.json; sourceTree = "<group>"; };
+		2F3FED47CB914D020853011F /* Ringside.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Ringside.entitlements; sourceTree = "<group>"; };
+		4A3CA93C9F217174B23C004D /* RingsideWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = RingsideWidgets.entitlements; sourceTree = "<group>"; };
+		52C8FBB66212A113EFD46699 /* SummaryStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SummaryStore.swift; sourceTree = "<group>"; };
+		67355E1BC15A845A8E311B2D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		7400BEB64FAB58BFD2363629 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		7D103BB43A2B593D9D6B49D1 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		91346F5D8339577FFCE52649 /* WebContainer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebContainer.swift; sourceTree = "<group>"; };
+		A15B22D41BB9B47AF11F4810 /* Summary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Summary.swift; sourceTree = "<group>"; };
+		B4B744DB5D166E6ADB95855F /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		BA853A17ED6C1E51C61B2CBE /* RingsideApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RingsideApp.swift; sourceTree = "<group>"; };
+		C6637854158F96405A88B882 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
+		D97C71D17C332EF1EA87CCD9 /* RingsideWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RingsideWidgets.swift; sourceTree = "<group>"; };
+		DF9CEA27BAE8512965B2210B /* RingsideTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RingsideTests.swift; sourceTree = "<group>"; };
+		E051D03365EC7E40A642EBD9 /* WidgetViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetViews.swift; sourceTree = "<group>"; };
+		F743EE3E58475A6288A2564A /* Ringside.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Ringside.app; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		558E19BBDEE836AC53309668 /* RingsideWidgets */ = {
+			isa = PBXGroup;
+			children = (
+				67355E1BC15A845A8E311B2D /* Info.plist */,
+				4A3CA93C9F217174B23C004D /* RingsideWidgets.entitlements */,
+				D97C71D17C332EF1EA87CCD9 /* RingsideWidgets.swift */,
+			);
+			path = RingsideWidgets;
+			sourceTree = "<group>";
+		};
+		97A59DEA9ADBA4B0B99BD23A /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				F743EE3E58475A6288A2564A /* Ringside.app */,
+				0E3F56A86EA6ADDC17EBCB5E /* RingsideTests.xctest */,
+				02D02C2C48B1079954CB0850 /* RingsideWidgets.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		9A25C16B5C5CE5FE1A78054A /* Ringside */ = {
+			isa = PBXGroup;
+			children = (
+				C6637854158F96405A88B882 /* AppModel.swift */,
+				B4B744DB5D166E6ADB95855F /* Assets.xcassets */,
+				7D103BB43A2B593D9D6B49D1 /* Info.plist */,
+				2F3FED47CB914D020853011F /* Ringside.entitlements */,
+				BA853A17ED6C1E51C61B2CBE /* RingsideApp.swift */,
+				91346F5D8339577FFCE52649 /* WebContainer.swift */,
+			);
+			path = Ringside;
+			sourceTree = "<group>";
+		};
+		A0E664BE1143AE0E2F9217D0 /* RingsideTests */ = {
+			isa = PBXGroup;
+			children = (
+				DF9CEA27BAE8512965B2210B /* RingsideTests.swift */,
+				A59C47077FD37E25A01F66F0 /* Fixtures */,
+			);
+			path = RingsideTests;
+			sourceTree = "<group>";
+		};
+		A59C47077FD37E25A01F66F0 /* Fixtures */ = {
+			isa = PBXGroup;
+			children = (
+				23D2DB538039B1633FF0C101 /* summary.json */,
+			);
+			path = Fixtures;
+			sourceTree = "<group>";
+		};
+		A910B1FC1E84DC9833C74EF6 = {
+			isa = PBXGroup;
+			children = (
+				9A25C16B5C5CE5FE1A78054A /* Ringside */,
+				A0E664BE1143AE0E2F9217D0 /* RingsideTests */,
+				558E19BBDEE836AC53309668 /* RingsideWidgets */,
+				B94B567C56239B32F7E6774A /* Shared */,
+				97A59DEA9ADBA4B0B99BD23A /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		B94B567C56239B32F7E6774A /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				0A6FAF59EC2AF4D33FD85B13 /* Config.swift */,
+				A15B22D41BB9B47AF11F4810 /* Summary.swift */,
+				52C8FBB66212A113EFD46699 /* SummaryStore.swift */,
+				7400BEB64FAB58BFD2363629 /* Theme.swift */,
+				E051D03365EC7E40A642EBD9 /* WidgetViews.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		007DB4E93773331D5BDFF950 /* RingsideWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F16EBA3274661BB78DFC723E /* Build configuration list for PBXNativeTarget "RingsideWidgets" */;
+			buildPhases = (
+				C170926B93A338E7E86AA3AC /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = RingsideWidgets;
+			packageProductDependencies = (
+			);
+			productName = RingsideWidgets;
+			productReference = 02D02C2C48B1079954CB0850 /* RingsideWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		8F9E68334136CB66D4E21BEB /* Ringside */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 424DF9D7632A2AA2B1E2C288 /* Build configuration list for PBXNativeTarget "Ringside" */;
+			buildPhases = (
+				8F795B1C8F1820DE63E7A983 /* Sources */,
+				DD2AD8B09963CD763639F5DD /* Resources */,
+				5501DAD6A92E1E33BC7F65B3 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				68B73D113A0A0549CA259E59 /* PBXTargetDependency */,
+			);
+			name = Ringside;
+			packageProductDependencies = (
+			);
+			productName = Ringside;
+			productReference = F743EE3E58475A6288A2564A /* Ringside.app */;
+			productType = "com.apple.product-type.application";
+		};
+		E746DF669E0B301CAE11628A /* RingsideTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 10D095CD192F889243307535 /* Build configuration list for PBXNativeTarget "RingsideTests" */;
+			buildPhases = (
+				68B158F078F101C1816B8120 /* Sources */,
+				0F2CDCB43F24409307DDA416 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				DC65630F6870C525E1B01F64 /* PBXTargetDependency */,
+			);
+			name = RingsideTests;
+			packageProductDependencies = (
+			);
+			productName = RingsideTests;
+			productReference = 0E3F56A86EA6ADDC17EBCB5E /* RingsideTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		018B6492F67553697E4732DF /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					007DB4E93773331D5BDFF950 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
+					8F9E68334136CB66D4E21BEB = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
+					E746DF669E0B301CAE11628A = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = FBF3C8954775C25CDB8F9FD0 /* Build configuration list for PBXProject "Ringside" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = A910B1FC1E84DC9833C74EF6;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 97A59DEA9ADBA4B0B99BD23A /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				8F9E68334136CB66D4E21BEB /* Ringside */,
+				007DB4E93773331D5BDFF950 /* RingsideWidgets */,
+				E746DF669E0B301CAE11628A /* RingsideTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		0F2CDCB43F24409307DDA416 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D4299F3B6D8E0BCFE1F5AC86 /* summary.json in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		DD2AD8B09963CD763639F5DD /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				26E5933DE2889041402EA42D /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		68B158F078F101C1816B8120 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D643EEF08B074112539B16AA /* RingsideTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8F795B1C8F1820DE63E7A983 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				441900646B3C5D5D5D03C48C /* AppModel.swift in Sources */,
+				A673FA42CAEA61A73DB8CDD0 /* Config.swift in Sources */,
+				B3A1C5D086962C60DAE93E3F /* RingsideApp.swift in Sources */,
+				D69B5C5938F7234FEEEC9002 /* Summary.swift in Sources */,
+				9F970DB421A31F26EF9D36FD /* SummaryStore.swift in Sources */,
+				306A1DB484586788A500FCF3 /* Theme.swift in Sources */,
+				8B6410C185CDB4529454ABC6 /* WebContainer.swift in Sources */,
+				AA807CD8DD03F17469DAC564 /* WidgetViews.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C170926B93A338E7E86AA3AC /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				ADF9F72C06C5A3F1123BC391 /* Config.swift in Sources */,
+				3C12B5D6D46B7AE53504672E /* RingsideWidgets.swift in Sources */,
+				17A1969D1164094425F0B41D /* Summary.swift in Sources */,
+				A243045E7614947629A1A5B2 /* SummaryStore.swift in Sources */,
+				7A371B7A2DE46801D2E41C73 /* Theme.swift in Sources */,
+				E2C8A409A87E720086D002FE /* WidgetViews.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		68B73D113A0A0549CA259E59 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 007DB4E93773331D5BDFF950 /* RingsideWidgets */;
+			targetProxy = 981DFAD61A290D2D178FDF46 /* PBXContainerItemProxy */;
+		};
+		DC65630F6870C525E1B01F64 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 8F9E68334136CB66D4E21BEB /* Ringside */;
+			targetProxy = 7BA37ACCE34C67FC1129185C /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		22ADA6F87255C45F2DC0A328 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Ringside/Ringside.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = Ringside/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.arjun2908.ringside;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		2358594E684990FBA152DB83 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = "";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		6627448E037D730F5274FAB2 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		743117CF412AAB74552A5F8D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = RingsideWidgets/RingsideWidgets.entitlements;
+				INFOPLIST_FILE = RingsideWidgets/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.arjun2908.ringside.widgets;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		C7E9A43D083418DFB1BFFD24 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.arjun2908.ringside.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Ringside.app/Ringside";
+			};
+			name = Release;
+		};
+		C9A656EBCDA128EC127B0096 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = RingsideWidgets/RingsideWidgets.entitlements;
+				INFOPLIST_FILE = RingsideWidgets/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.arjun2908.ringside.widgets;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		DBE79441530214158B242612 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Ringside/Ringside.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = Ringside/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.arjun2908.ringside;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		F3B4B1A0335A2A7B5A7C85B4 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.arjun2908.ringside.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Ringside.app/Ringside";
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		10D095CD192F889243307535 /* Build configuration list for PBXNativeTarget "RingsideTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F3B4B1A0335A2A7B5A7C85B4 /* Debug */,
+				C7E9A43D083418DFB1BFFD24 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		424DF9D7632A2AA2B1E2C288 /* Build configuration list for PBXNativeTarget "Ringside" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				DBE79441530214158B242612 /* Debug */,
+				22ADA6F87255C45F2DC0A328 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		F16EBA3274661BB78DFC723E /* Build configuration list for PBXNativeTarget "RingsideWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				743117CF412AAB74552A5F8D /* Debug */,
+				C9A656EBCDA128EC127B0096 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		FBF3C8954775C25CDB8F9FD0 /* Build configuration list for PBXProject "Ringside" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				6627448E037D730F5274FAB2 /* Debug */,
+				2358594E684990FBA152DB83 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 018B6492F67553697E4732DF /* Project object */;
+}
