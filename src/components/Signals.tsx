@@ -15,7 +15,7 @@ export function SignalTable({ series, index, keys, units, caption }: { series: S
           <th className="r">Value</th>
           <th className="r hidden sm:table-cell">Your normal</th>
           <th className="r" style={{ width: "30%" }}>
-            Low to high for you
+            Low to high
           </th>
         </tr>
       </thead>
@@ -23,8 +23,8 @@ export function SignalTable({ series, index, keys, units, caption }: { series: S
         {rows.map(({ key, s, raw }) => (
           <tr key={key}>
             <td>
-              <span className="flex items-center gap-1.5 whitespace-normal">
-                {s && s.verdict !== 0 ? <Mark tone={s.verdict > 0 ? "good" : "watch"} /> : <span className="inline-block w-3.5" />}
+              <span className="flex items-center gap-1.5 whitespace-normal sm:whitespace-nowrap">
+                {s && s.verdict !== 0 ? <Mark tone={s.verdict > 0 ? "good" : "watch"} /> : <span className="inline-block w-3.5 shrink-0" />}
                 {METRIC[key].label}
               </span>
             </td>

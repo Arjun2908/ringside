@@ -56,8 +56,13 @@ export type DailyActivityDoc = {
   non_wear_time: number;
   inactivity_alerts: number;
   target_calories?: number;
+  target_meters?: number;
+  meters_to_target?: number;
+  average_met_minutes?: number;
   class_5_min?: string | null;
   met?: Sample | null;
+  /** Added by us at ingest: `met` averaged to 5-minute steps from 4 am. */
+  met_5min?: (number | null)[];
   contributors: Record<string, number | null>;
 };
 
@@ -65,7 +70,7 @@ export type DailyStressDoc = { id: string; day: string; day_summary?: "restored"
 export type DailyResilienceDoc = { id: string; day: string; level: string; contributors: Record<string, number | null> };
 export type DailySpo2Doc = { id: string; day: string; spo2_percentage?: { average?: number | null } | null; breathing_disturbance_index?: number | null };
 export type Vo2Doc = { id: string; day: string; vo2_max?: number | null };
-export type CardioAgeDoc = { id: string; day: string; vascular_age?: number | null };
+export type CardioAgeDoc = { id: string; day: string; vascular_age?: number | null; pulse_wave_velocity?: number | null };
 export type WorkoutDoc = {
   id: string;
   day: string;
@@ -78,8 +83,11 @@ export type WorkoutDoc = {
   start_datetime: string;
   end_datetime: string;
 };
-export type SessionDoc = { id: string; day: string; type: string; mood?: string | null; start_datetime: string; end_datetime: string };
-export type EnhancedTagDoc = { id: string; tag_type_code?: string | null; custom_name?: string | null; comment?: string | null; start_day: string; end_day?: string | null; start_time: string };
+export type SessionDoc = { id: string; day: string; type: string; mood?: string | null; start_datetime: string; end_datetime: string; heart_rate?: Sample | null; heart_rate_variability?: Sample | null; motion_count?: Sample | null };
+/** Oura's bedtime guidance. Offsets are seconds from midnight; a negative start means the evening before. */
+export type SleepTimeDoc = { id: string; day: string; optimal_bedtime?: { day_tz: number; start_offset: number; end_offset: number } | null; recommendation?: string | null; status?: string | null };
+export type BatteryRow = { timestamp: string; level: number; charging?: boolean | null; in_charger?: boolean | null };
+export type EnhancedTagDoc = { id: string; tag_type_code?: string | null; custom_name?: string | null; comment?: string | null; start_day: string; end_day?: string | null; start_time: string; end_time?: string | null };
 export type RestModeDoc = { id: string; start_day: string; end_day?: string | null };
 export type RingConfigDoc = { id: string; hardware_type?: string | null; color?: string | null; design?: string | null; firmware_version?: string | null; set_up_at?: string | null; size?: number | null };
 export type PersonalInfo = { id: string; age?: number | null; weight?: number | null; height?: number | null; biological_sex?: string | null; email?: string | null };
@@ -100,6 +108,7 @@ export const DOC_TYPES = {
   session: { path: "session", webhook: "session" },
   enhanced_tag: { path: "enhanced_tag", webhook: "enhanced_tag" },
   rest_mode_period: { path: "rest_mode_period", webhook: "rest_mode_period" },
+  sleep_time: { path: "sleep_time", webhook: "sleep_time" },
 } as const;
 
 export type DocType = keyof typeof DOC_TYPES;

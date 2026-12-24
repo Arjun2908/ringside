@@ -1,5 +1,5 @@
 import { env } from "../env";
-import { DOC_TYPES, type DocType, type HeartRateRow, type PersonalInfo, type RingConfigDoc } from "./types";
+import { DOC_TYPES, type BatteryRow, type DocType, type HeartRateRow, type PersonalInfo, type RingConfigDoc } from "./types";
 
 export const OURA_AUTHORIZE_URL = "https://cloud.ouraring.com/oauth/authorize";
 export const OURA_TOKEN_URL = "https://api.ouraring.com/oauth/token";
@@ -85,6 +85,17 @@ export class OuraClient {
         end_datetime: endIso,
         next_token: next,
       });
+      out.push(...(page.data ?? []));
+      next = page.next_token ?? undefined;
+    } while (next);
+    return out;
+  }
+
+  async batteryLevel(startIso: string, endIso: string): Promise<BatteryRow[]> {
+    const out: BatteryRow[] = [];
+    let next: string | undefined;
+    do {
+      const page = await this.get<{ data: BatteryRow[]; next_token?: string | null }>("ring_battery_level", { start_datetime: startIso, end_datetime: endIso, next_token: next });
       out.push(...(page.data ?? []));
       next = page.next_token ?? undefined;
     } while (next);

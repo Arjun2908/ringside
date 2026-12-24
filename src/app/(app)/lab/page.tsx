@@ -21,7 +21,7 @@ export default async function Lab({ searchParams }: { searchParams: Promise<Reco
   const user = await requireUser();
   const view = await loadView(user);
   const s = view.series;
-  if (s.days.length < 45) return (<><PageHead title="Lab" /><Empty title="The lab needs about six weeks of data">Relationships between metrics only mean something with enough days behind them. Come back once more history has synced.</Empty></>);
+  if (s.days.length < 45) return (<><PageHead title="Lab" area="insight" back={{ href: "/insights", label: "Insights" }} /><Empty title="The lab needs about six weeks of data">Relationships between metrics only mean something with enough days behind them. Come back once more history has synced.</Empty></>);
   const u = view.units;
   const y: MetricKey = q.y && isMetricKey(q.y) ? q.y : "hrv";
   const all = drivers(s, y);
@@ -49,8 +49,8 @@ export default async function Lab({ searchParams }: { searchParams: Promise<Reco
 
   return (
     <>
-      <PageHead title="Lab" dek="Pick an outcome and see what tends to move with it, across every day on record. Rank correlations, slow trends removed, corrected for the number of things tested." />
-      <div className="mb-6 flex flex-wrap items-end gap-x-6 gap-y-3">
+      <PageHead title="Lab" area="insight" back={{ href: "/insights", label: "Insights" }} dek="Pick an outcome and see what tends to move with it, across every day on record. Rank correlations, slow trends removed, corrected for the number of things tested." />
+      <div className="relative flex flex-wrap items-end gap-x-4 gap-y-3">
         <Suspense>
           <MetricPicker param="y" value={y} label="Outcome" />
           <MetricPicker param="x" value={x ?? ""} label="Compared with" />

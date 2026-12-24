@@ -6,10 +6,10 @@
  */
 import { addDays, dayToDate, weekday, type Day } from "../dates";
 import { rng } from "../analytics/stats";
-import type { HeartRateRow } from "../oura/types";
+import type { BatteryRow, HeartRateRow, RingConfigDoc } from "../oura/types";
 
 type Doc = Record<string, unknown>;
-export type DemoData = { docs: Record<string, Doc[]>; heart: HeartRateRow[] };
+export type DemoData = { docs: Record<string, Doc[]>; heart: HeartRateRow[]; battery: BatteryRow[]; rings: RingConfigDoc[] };
 
 export type Persona = {
   key: "a" | "b";
@@ -138,8 +138,11 @@ export function generateDemo(endDay: Day, nDays: number, heartDaysBack = 100): R
     };
     const docs: Record<string, Doc[]> = {
       daily_sleep: [], sleep: [], daily_readiness: [], daily_activity: [], daily_stress: [], daily_resilience: [], daily_spo2: [],
-      daily_cardiovascular_age: [], vo2_max: [], workout: [], enhanced_tag: [], rest_mode_period: [],
+      daily_cardiovascular_age: [], vo2_max: [], workout: [], enhanced_tag: [], rest_mode_period: [], session: [], sleep_time: [],
     };
+    const battery: BatteryRow[] = [];
+    let charge = 62 + p.seed;
+    const bedHist: number[] = [];
     const heart: HeartRateRow[] = [];
     const routineStart = nDays - 96; // persona A moves bedtime earlier here: a change for Experiments to find
     const meditationStart = nDays - 210;
@@ -245,7 +248,12 @@ export function generateDemo(endDay: Day, nDays: number, heartDaysBack = 100): R
         heart_rate: { interval: 300, items: hrItems, timestamp: isoLocal(day, Math.round(bed), tz) },
         hrv: { interval: 300, items: hrvItems, timestamp: isoLocal(day, Math.round(bed), tz) },
         sleep_phase_5_min: phases, low_battery_alert: false,
+        movement_30_sec: phases.split("").map((ph) => Array.from({ length: 10 }, () => { const r = rand(); return ph === "4" ? (r < 0.5 ? "3" : r < 0.8 ? "4" : "2") : ph === "2" ? (r < 0.86 ? "1" : "2") : r < 0.96 ? "1" : "2"; }).join("")).join(""),
+        sleep_score_delta: 0, readiness_score_delta: 0,
       });
+      bedHist.push(bed);
+      const recentBed = bedHist.slice(-7).reduce((a, b) => a + b, 0) / Math.min(7, bedHist.length);
+      docs.sleep_time.push({ id: id("stime"), day, optimal_bedtime: { day_tz: tz * 60, start_offset: (p.bedtime - 35) * 60, end_offset: (p.bedtime + 10) * 60 }, recommendation: recentBed > p.bedtime + 25 ? "earlier_bedtime" : recentBed < p.bedtime - 40 ? "later_bedtime" : "follow_optimal_bedtime", status: i < 14 ? "not_enough_nights" : "optimal_found" });
       const napped = freeMorning && rand() < 0.14;
       if (napped) {
         const ns = 14 * 60 + Math.round(rand() * 90), nl = 25 + Math.round(rand() * 30);
@@ -301,6 +309,7 @@ export function generateDemo(endDay: Day, nDays: number, heartDaysBack = 100): R
         target_calories: 450, target_meters: 9000, meters_to_target: Math.max(0, 9000 - Math.round(steps * 0.74)), average_met_minutes: 1.3 + activeCal / 2400,
         high_activity_met_minutes: high * 8, medium_activity_met_minutes: medium * 4, low_activity_met_minutes: low * 2, sedentary_met_minutes: Math.round(sedentary * 1.2),
         class_5_min: cls.join(""), contributors: aContrib,
+        met: { interval: 300, timestamp: isoLocal(day, 240, tz), items: cls.map((ch, k) => { const m = 240 + k * 5; const inW = workoutToday && m >= wStart && m < wStart + wMin; return Math.round((inW ? (p.workout === "running" ? 9.4 : 3.4) + gauss() * 0.6 : ch === "1" ? 0.9 : ch === "2" ? 1.2 + rand() * 0.2 : ch === "3" ? 2.1 + rand() * 0.8 : ch === "4" ? 3.9 + rand() * 1.2 : 6.5 + rand() * 2) * 10) / 10; }) },
       });
       if (workoutToday) {
         docs.workout.push({ id: id("wo"), day, activity: p.workout, calories: wCal, distance: p.workout === "running" ? Math.round(wMin * 172) : null, intensity: p.workout === "running" ? (wMin > 45 ? "hard" : "moderate") : "easy", label: null, source: "autodetected", start_datetime: isoLocal(day, wStart, tz), end_datetime: isoLocal(day, wStart + wMin, tz) });
@@ -314,16 +323,21 @@ export function generateDemo(endDay: Day, nDays: number, heartDaysBack = 100): R
       docs.daily_resilience.push({ id: id("re"), day, level: bal14 < -75 ? "limited" : bal14 < -25 ? "adequate" : bal14 < 25 ? "solid" : bal14 < 70 ? "strong" : "exceptional", contributors: { sleep_recovery: sub(avgOf(sleepHist.concat(0), 14)), daytime_recovery: sub(38 + recoveryMin * 0.3), stress: sub(100 - stressMin * 0.28) } });
       docs.daily_spo2.push({ id: id("sp"), day, spo2_percentage: { average: Math.round((97.1 - sickness * 1.3 + gauss() * 0.42) * 10) / 10 }, breathing_disturbance_index: Math.max(0, Math.round(4 + sickness * 6 + (alcohol ? 2 : 0) + gauss() * 1.6)) });
       if (i % 7 === 3) docs.vo2_max.push({ id: id("vo"), day, timestamp: `${day}T00:00:00+00:00`, vo2_max: Math.round(p.vo2 + fitness * 3.2 + gauss() * 0.5) });
-      if (i % 5 === 1) docs.daily_cardiovascular_age.push({ id: id("cv"), day, vascular_age: Math.round(p.age - 2 - fitness * 2 + gauss() * 0.6) });
+      if (i % 5 === 1) docs.daily_cardiovascular_age.push({ id: id("cv"), day, vascular_age: Math.round(p.age - 2 - fitness * 2 + gauss() * 0.6), pulse_wave_velocity: Math.round((6.4 - fitness * 0.35 + gauss() * 0.12) * 100) / 100 });
 
       const drinks = !resting && (cal.lateNight.has(i) ? rand() < 0.82 : rand() < (wd >= 4 ? 0.17 : 0.05));
       const coffeeLate = !resting && rand() < (stress > 0.8 ? 0.22 : 0.07);
-      const tag = (code: string, minute: number, custom?: string) =>
-        docs.enhanced_tag.push({ id: `${p.key}-tag-${code}-${day}`, tag_type_code: custom ? "custom" : `tag_generic_${code}`, custom_name: custom ?? null, start_day: day, end_day: null, start_time: isoLocal(day, minute, tz), end_time: null, comment: null });
-      if (drinks) tag("alcohol", 20 * 60 + 30);
+      const tag = (code: string, minute: number, comment?: string) =>
+        docs.enhanced_tag.push({ id: `${p.key}-tag-${code}-${day}`, tag_type_code: `tag_generic_${code}`, custom_name: null, start_day: day, end_day: null, start_time: isoLocal(day, minute, tz), end_time: null, comment: comment ?? null });
+      const moment = (type: string, minute: number, len: number, mood: string) => {
+        const n = Math.max(2, Math.round(len * 2));
+        docs.session.push({ id: `${p.key}-ses-${type}-${day}`, day, type, mood, start_datetime: isoLocal(day, minute, tz), end_datetime: isoLocal(day, minute + len, tz), heart_rate: { interval: 30, timestamp: isoLocal(day, minute, tz), items: Array.from({ length: n }, (_, k) => Math.round(lowHr + 14 - (k / n) * 7 + gauss())) }, heart_rate_variability: { interval: 30, timestamp: isoLocal(day, minute, tz), items: Array.from({ length: n }, (_, k) => Math.round(hrvAvg * (0.7 + (k / n) * 0.45) + gauss() * 3)) } });
+      };
+      if (drinks) tag("alcohol", 20 * 60 + 30, rand() < 0.3 ? (cal.lateNight.has(i) ? "Out with friends" : "Wine with dinner") : undefined);
       if (coffeeLate) tag("late_caffeine", 15 * 60 + 40);
-      if (meditates) tag("meditation", 7 * 60 + 15);
-      if (sickness > 0.3) tag("sick", 9 * 60);
+      if (meditates) moment("meditation", 7 * 60 + 15, 10 + Math.round(rand() * 8), rand() < 0.6 ? "good" : "great");
+      else if (p.key === "a" && (stress > 0.6 ? rand() < 0.45 : rand() < 0.06)) moment(rand() < 0.6 ? "breathing" : "meditation", 21 * 60 + 20, 5 + Math.round(rand() * 6), rand() < 0.5 ? "same" : "good");
+      if (sickness > 0.3) tag("sick", 9 * 60, sickness > 0.8 ? "Sore throat, low energy" : undefined);
       if (travel && !cal.travel.has(i - 1)) tag("travel", 8 * 60);
 
       // --- 5-minute heart rate for recent days ---
@@ -342,10 +356,25 @@ export function generateDemo(endDay: Day, nDays: number, heartDaysBack = 100): R
         }
       }
 
+      // Ring battery: drains a little faster on workout days, charged over breakfast when it gets low.
+      if (i >= nDays - 75) {
+        const charging = charge < 30 + rand() * 8;
+        const chargeAt = wakeM + 20;
+        for (let m = 0; m < 1440; m += 15) {
+          const on = charging && m >= chargeAt && m < chargeAt + 75;
+          charge = on ? Math.min(100, charge + 15 * 1.15) : Math.max(1, charge - 15 * (0.0092 + (workoutToday && m >= wStart && m < wStart + wMin ? 0.02 : 0) + rand() * 0.002));
+          battery.push({ timestamp: utcIso(day, m, tz), level: Math.round(charge), charging: on, in_charger: on });
+        }
+      }
+
       calHist.push(activeCal);
       prev = { steps, workout: wMin, alcohol: drinks, caffeine: coffeeLate, stress, sleepScore, activeCal };
     });
-    result[p.key] = { docs, heart };
+    const setUp = (back: number) => `${addDays(endDay, -back)}T09:12:00+00:00`;
+    const rings: RingConfigDoc[] = p.key === "a"
+      ? [{ id: "a-ring-1", hardware_type: "gen3", color: "stealth_black", design: "heritage", size: 10, firmware_version: "2.9.34", set_up_at: setUp(nDays + 380) }, { id: "a-ring-2", hardware_type: "gen4", color: "brushed_silver", design: "horizon", size: 10, firmware_version: "3.4.12", set_up_at: setUp(412) }]
+      : [{ id: "b-ring-1", hardware_type: "or5", color: "rose_gold", design: "horizon", size: 7, firmware_version: "1.2.6", set_up_at: setUp(170) }];
+    result[p.key] = { docs, heart, battery, rings };
   }
   return result;
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addDays, diffDays, fmtClock, fmtDuration, minutesFromDay, parseLocal, todayFor, weekday } from "@/lib/dates";
-import { bucketHeartRate, buildDaily, docDays, mainSleep } from "@/lib/derive";
+import { bucketBattery, bucketHeartRate, buildDaily, docDays, mainSleep, met5 } from "@/lib/derive";
 import type { SleepDoc } from "@/lib/oura/types";
 
 describe("dates", () => {
@@ -90,5 +90,28 @@ describe("heart rate", () => {
     expect(days[1].samples).toEqual([[0, 53, 3]]);
     expect(days[1].hourly[0]).toBe(53);
     expect(days[1].hourly[12]).toBeNull();
+  });
+});
+
+describe("ring battery and effort", () => {
+  it("files battery readings under the local day in 15-minute bins and marks charging", () => {
+    const days = bucketBattery(
+      [
+        { timestamp: "2026-12-24T04:50:00.000Z", level: 41, charging: false }, // 23:50 local on the 23rd
+        { timestamp: "2026-12-24T12:31:00.000Z", level: 30, in_charger: true },
+        { timestamp: "2026-12-24T12:40:00.000Z", level: 44, charging: true },
+        { timestamp: "2026-12-24T13:00:00.000Z", level: 140 }, // impossible value is dropped
+      ],
+      () => -300,
+    );
+    expect(days).toEqual([
+      { day: "2026-12-23", samples: [[1425, 41, 0]] },
+      { day: "2026-12-24", samples: [[450, 44, 1]] },
+    ]);
+  });
+  it("folds per-minute METs into five-minute means", () => {
+    expect(met5([1, 1, 1, 1, 1, 3, 3, 3, null, 3], 60)).toEqual([1, 3]);
+    expect(met5([2.04, 4], 300)).toEqual([2, 4]);
+    expect(met5(undefined)).toBeUndefined();
   });
 });

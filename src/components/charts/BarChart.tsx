@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { fmtAxis, fmtValue, type Fmt } from "@/lib/fmt";
 import { ChartFrame, HALO, TipBox, TipRow, dayTicks, longDay, niceScale, shortDay, useWidth, type TableData, type Tip } from "./base";
 
@@ -30,6 +30,7 @@ export type BarChartProps = {
 export function BarChart({ labels, isDays, stacks, fmt, title, note, height = 200, refs = [], emphasize, domain, abs, footer, overlay }: BarChartProps) {
   const { ref, width } = useWidth<HTMLDivElement>();
   const [hover, setHover] = useState<number | null>(null);
+  const uid = useId().replace(/:/g, "");
   const n = labels.length;
 
   const { y, yTicks } = useMemo(() => {
@@ -125,11 +126,25 @@ export function BarChart({ labels, isDays, stacks, fmt, title, note, height = 20
                 {isDays ? shortDay(labels[i], spanYears) : labels[i]}
               </text>
             ))}
+            <defs>
+              {stacks.map((st, k) => (
+                <g key={st.name}>
+                  <linearGradient id={`${uid}-${k}`} x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stopColor={st.color} stopOpacity={1} />
+                    <stop offset="1" stopColor={st.color} stopOpacity={stacks.length > 1 ? 0.82 : 0.55} />
+                  </linearGradient>
+                  <linearGradient id={`${uid}-${k}n`} x1="0" y1="1" x2="0" y2="0">
+                    <stop offset="0" stopColor={st.color} stopOpacity={1} />
+                    <stop offset="1" stopColor={st.color} stopOpacity={0.55} />
+                  </linearGradient>
+                </g>
+              ))}
+            </defs>
             {labels.map((_, i) => {
               let up = zero, down = zero;
               const segs = stacks.filter((s) => s.values[i] != null && s.values[i] !== 0);
               return (
-                <g key={i} opacity={hover != null && hover !== i ? 0.55 : 1}>
+                <g key={i} opacity={hover != null && hover !== i ? 0.5 : 1} className="fade-in" style={{ animationDelay: `${Math.min(0.5, (i / Math.max(1, n)) * 0.5)}s` }}>
                   {segs.map((s, k) => {
                     const v = s.values[i]!;
                     const h = Math.abs(y(v) - zero);
@@ -138,7 +153,7 @@ export function BarChart({ labels, isDays, stacks, fmt, title, note, height = 20
                     const lastNeg = v < 0 && !segs.slice(k + 1).some((o) => o.values[i]! < 0);
                     const r = Math.min(4, bw / 2, h / 2);
                     const x0 = cx(i) - bw / 2;
-                    const fill = emphasize != null && emphasize !== i ? "var(--muted)" : s.color;
+                    const fill = emphasize != null && emphasize !== i ? "var(--muted)" : `url(#${uid}-${stacks.indexOf(s)}${v < 0 ? "n" : ""})`;
                     let node;
                     if (v > 0) {
                       const top = up - h;
@@ -177,7 +192,7 @@ export function BarChart({ labels, isDays, stacks, fmt, title, note, height = 20
                   .join(" ")}
               />
             )}
-            <line x1={m.l} x2={m.l + iw} y1={zero} y2={zero} stroke="var(--axis)" strokeWidth={1} />
+            <line x1={m.l} x2={m.l + iw} y1={zero} y2={zero} stroke="var(--grid)" strokeWidth={1} />
           </svg>
         )}
         <TipBox tip={tip} width={width} />

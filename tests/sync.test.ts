@@ -9,7 +9,7 @@ import { OuraAuthError, OuraForbiddenError } from "@/lib/oura/client";
 import { getAccessToken, saveTokens } from "@/lib/oura/tokens";
 import type { DocType } from "@/lib/oura/types";
 import { sharedBy } from "@/lib/household";
-import { loadDaily } from "@/lib/store";
+import { loadBattery, loadDaily, loadDocs, loadRaw } from "@/lib/store";
 import { applyWebhookEvent, backfillStep, syncRecent, type SyncSource } from "@/lib/sync";
 import { loadSharedRows } from "@/lib/view";
 
@@ -34,6 +34,13 @@ function fakeOura(opts: { forbid?: string[]; forbidAll?: boolean } = {}): SyncSo
       src.heartSpans.push((Date.parse(b) - Date.parse(a)) / 86400000);
       if (opts.forbidAll) throw new OuraForbiddenError(403, "nope");
       return demo.heart.filter((r) => r.timestamp >= new Date(a).toISOString() && r.timestamp < new Date(b).toISOString());
+    },
+    async batteryLevel(a: string, b: string) {
+      if (opts.forbidAll || opts.forbid?.includes("ring_battery_level")) throw new OuraForbiddenError(403, "nope");
+      return demo.battery.filter((r) => r.timestamp >= new Date(a).toISOString() && r.timestamp < new Date(b).toISOString());
+    },
+    async ringConfigurations() {
+      return demo.rings;
     },
   };
   return src;
@@ -68,6 +75,19 @@ describe("backfill", () => {
     expect(hearts.length).toBeGreaterThanOrEqual(N - 1);
     expect(Math.max(...src.heartSpans)).toBeLessThanOrEqual(14); // heart rate is always asked for in short slices
 
+    // The extras came along: battery history, ring hardware, bedtime guidance, moments, a compact MET curve.
+    const batt = await loadBattery(db, u.id, addDays(TODAY, -200), TODAY);
+    expect(batt.length).toBeGreaterThan(60);
+    expect(batt.length).toBeLessThanOrEqual(92); // only the recent months are kept
+    expect(batt[batt.length - 1].samples[0]).toHaveLength(3);
+    expect((await loadRaw<{ hardware_type: string }>(db, u.id, "ring_configuration")).map((r) => r.hardware_type)).toEqual(["gen3", "gen4"]);
+    expect(await loadDocs(db, u.id, "sleep_time", addDays(TODAY, -5), TODAY)).toHaveLength(6);
+    const [act] = await loadDocs<{ met?: unknown; met_5min?: number[] }>(db, u.id, "daily_activity", TODAY, TODAY);
+    expect(act.met).toBeUndefined();
+    expect(act.met_5min).toHaveLength(288);
+    expect(rows.some((r) => (r.momentMin ?? 0) > 0)).toBe(true);
+    expect(rows.some((r) => r.pwv != null)).toBe(true);
+
     // Calling again is a no-op, and re-syncing recent days creates no duplicates.
     const before = src.calls;
     await backfillStep(db, u.id, { source: src });
@@ -80,10 +100,10 @@ describe("backfill", () => {
 
   it("skips a type Oura refuses and carries on with the rest", async () => {
     const u = await newUser("partial");
-    const src = fakeOura({ forbid: ["daily_stress", "daily_resilience"] });
+    const src = fakeOura({ forbid: ["daily_stress", "daily_resilience", "ring_battery_level"] });
     const status = await syncRecent(db, u.id, { source: src, force: true, days: 10 });
     expect(status.lastError).toBeNull();
-    expect(status.skipped.sort()).toEqual(["daily_resilience", "daily_stress"]);
+    expect(status.skipped.sort()).toEqual(["daily_resilience", "daily_stress", "ring_battery_level"]);
     const rows = await loadDaily(db, u.id);
     expect(rows.length).toBeGreaterThan(8);
     expect(rows.every((r) => r.stressMin == null)).toBe(true);
@@ -91,7 +111,7 @@ describe("backfill", () => {
     // Refused types are not asked for again straight away.
     const calls = src.calls;
     await syncRecent(db, u.id, { source: src, force: true, days: 10 });
-    expect(src.calls - calls).toBe(11);
+    expect(src.calls - calls).toBe(12);
   });
 
   it("reports a lapsed membership instead of silently storing nothing", async () => {

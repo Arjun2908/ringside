@@ -61,7 +61,7 @@ export default async function Together({ searchParams }: { searchParams: Promise
     const origin = baseUrl(new Request(`${h.get("x-forwarded-proto") ?? "http"}://${h.get("host") ?? "localhost"}/`, { headers: h }));
     return (
       <>
-        <PageHead title="Together" dek="Link two accounts to see your days side by side: who slept, who is run down, whether your rough nights coincide. Each person chooses exactly what the other can see." />
+        <PageHead title="Together" area="together" dek="Link two accounts to see your days side by side: who slept, who is run down, whether your rough nights coincide. Each person chooses exactly what the other can see." />
         {q.invite === "invalid" ? <p className="mb-4 border-l-2 border-[var(--crit)] pl-3" role="alert">That invite code is not valid, or was already used. Ask for a fresh one.</p> : null}
         {q.invite === "full" ? <p className="mb-4 border-l-2 border-[var(--crit)] pl-3" role="alert">That pair already has two people.</p> : null}
         <Section title="Invite your partner" hint="They sign in with their own Oura account and their own membership. An invite works once.">
@@ -132,11 +132,11 @@ export default async function Together({ searchParams }: { searchParams: Promise
 
   return (
     <>
-      <PageHead title="Together" dek={dek} aside={<RangeTabs current={range.id} base="/together" options={["30", "90", "365", "all"]} />} />
+      <PageHead title="Together" area="together" dek={dek} aside={<RangeTabs current={range.id} base="/together" options={["30", "90", "365", "all"]} />} />
 
       <Section title="Latest morning" hint={`${fmtDayLong(a.days[ia])}.`}>
         <div className="overflow-x-auto">
-          <table className="data" style={{ fontSize: "0.9375rem" }}>
+          <table className="data" style={{ fontSize: "0.875rem" }}>
             <thead>
               <tr>
                 <th></th>
@@ -147,7 +147,7 @@ export default async function Together({ searchParams }: { searchParams: Promise
             <tbody>
               {rowsToday.map((r) => (
                 <tr key={r.key}>
-                  <td>{r.label}</td>
+                  <td className="wrap">{r.label}</td>
                   <td className="r font-semibold">{fmtMetric(r.key, a.col(r.key)[r.index], u)}</td>
                   <td className="r font-semibold">{theirs[shareKeyFor(r.key)] ? fmtMetric(r.key, b.col(r.key)[r.index], u) : <span className="font-normal text-ink-2">not shared</span>}</td>
                 </tr>

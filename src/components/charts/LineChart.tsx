@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { area as d3area, line as d3line, curveLinear, curveMonotoneX, curveStepAfter } from "d3-shape";
 import { fmtAxis, fmtValue, type Fmt } from "@/lib/fmt";
 import { ChartFrame, HALO, TipBox, TipRow, dayTicks, longDay, niceScale, shortDay, useWidth, type LegendItem, type TableData, type Tip } from "./base";
@@ -23,6 +23,8 @@ export type LineChartProps = {
   days: string[];
   /** Category names for the x-axis when the points are not calendar days (hours, months). Same length as `days`. */
   labels?: string[];
+  /** Shorter text for the axis when `labels` are long (the tooltip still shows the full label). */
+  xTicks?: string[];
   series: LineSeries[];
   fmt: Fmt;
   title?: string;
@@ -38,9 +40,11 @@ export type LineChartProps = {
   hideTable?: boolean;
 };
 
-export function LineChart({ days, labels, series, fmt, title, note, height = 220, band, refs = [], marks = [], domain, footer, hideTable }: LineChartProps) {
+export function LineChart({ days, labels, xTicks, series, fmt, title, note, height = 220, band, refs = [], marks = [], domain, footer, hideTable }: LineChartProps) {
   const { ref, width } = useWidth<HTMLDivElement>();
   const [hover, setHover] = useState<number | null>(null);
+  const uid = useId().replace(/:/g, "");
+  const lineCount = series.filter((s) => s.kind !== "dots").length;
 
   const { yTicks, y } = useMemo(() => {
     const all: number[] = [];
@@ -67,10 +71,10 @@ export function LineChart({ days, labels, series, fmt, title, note, height = 220
   y.range([m.t + ih, m.t]);
   const x = (i: number) => m.l + (days.length <= 1 ? iw / 2 : (i / (days.length - 1)) * iw);
   const spanYears = !labels && days.length > 0 && days[0].slice(0, 4) !== days[days.length - 1].slice(0, 4);
-  const xt = dayTicks(days, iw, labels ? 44 : spanYears ? 82 : 62);
+  const xt = dayTicks(days, iw, xTicks ? 58 : labels ? 44 : spanYears ? 82 : 62);
   // Categories (weekdays, months, hours) are separate things, not a continuum: straight segments and visible points.
   const categorical = Boolean(labels) && days.length <= 14;
-  const tickText = (i: number) => (labels ? labels[i] : shortDay(days[i], spanYears));
+  const tickText = (i: number) => (xTicks ? xTicks[i] : labels ? labels[i] : shortDay(days[i], spanYears));
   const fullText = (i: number) => (labels ? labels[i] : longDay(days[i]));
 
   const legend: LegendItem[] = series.filter((s) => !s.quiet).map((s) => ({ name: s.name, color: s.color, shape: s.kind === "dots" ? "dot" : "line" }));
@@ -155,7 +159,7 @@ export function LineChart({ days, labels, series, fmt, title, note, height = 220
                     .y1((i) => y(band.hi[i]!))(days.map((_, i) => i)) ?? undefined
                 }
                 fill="var(--muted)"
-                opacity={0.28}
+                opacity={0.22}
               />
             )}
             {refs.map((r) => (
@@ -174,12 +178,12 @@ export function LineChart({ days, labels, series, fmt, title, note, height = 220
                 </text>
               </g>
             ))}
-            {series.map((s) => {
+            {series.map((s, si) => {
               const idx = days.map((_, i) => i).filter((i) => !s.connect || s.values[i] != null);
               if (s.kind === "dots") {
                 const r = days.length > 200 ? 1.5 : 2.25;
                 return (
-                  <g key={s.name} fill={s.color} opacity={0.42}>
+                  <g key={s.name} fill={s.color} opacity={0.4} className="fade-in">
                     {idx.map((i) => (s.values[i] != null ? <circle key={i} cx={x(i)} cy={y(s.values[i]!)} r={r} /> : null))}
                   </g>
                 );
@@ -189,28 +193,46 @@ export function LineChart({ days, labels, series, fmt, title, note, height = 220
                 .x((i) => x(i))
                 .y((i) => y(s.values[i]!))
                 .curve(s.step ? curveStepAfter : labels ? curveLinear : curveMonotoneX);
+              // A lone line gets a soft wash underneath; several lines stay bare so they do not muddy each other.
+              const wash = s.kind === "area" || (lineCount === 1 && !s.step && !categorical);
+              let lastI = -1;
+              for (let k = idx.length - 1; k >= 0; k--) if (s.values[idx[k]] != null) { lastI = idx[k]; break; }
               return (
                 <g key={s.name}>
-                  {s.kind === "area" && (
-                    <path
-                      d={
-                        d3area<number>()
-                          .defined((i) => s.values[i] != null)
-                          .x((i) => x(i))
-                          .y0(m.t + ih)
-                          .y1((i) => y(s.values[i]!))
-                          .curve(curveMonotoneX)(idx) ?? undefined
-                      }
-                      fill={s.color}
-                      opacity={0.1}
-                    />
+                  {wash && (
+                    <>
+                      <defs>
+                        <linearGradient id={`${uid}-${si}`} x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0" stopColor={s.color} stopOpacity={0.26} />
+                          <stop offset="1" stopColor={s.color} stopOpacity={0} />
+                        </linearGradient>
+                      </defs>
+                      <path
+                        className="fade-in"
+                        d={
+                          d3area<number>()
+                            .defined((i) => s.values[i] != null)
+                            .x((i) => x(i))
+                            .y0(m.t + ih)
+                            .y1((i) => y(s.values[i]!))
+                            .curve(s.step ? curveStepAfter : labels ? curveLinear : curveMonotoneX)(idx) ?? undefined
+                        }
+                        fill={`url(#${uid}-${si})`}
+                      />
+                    </>
                   )}
-                  <path d={gen(idx) ?? undefined} fill="none" stroke={s.color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+                  <path className="draw" pathLength={1} style={{ ["--len" as string]: 1 }} d={gen(idx) ?? undefined} fill="none" stroke={s.color} strokeWidth={2.25} strokeLinejoin="round" strokeLinecap="round" />
                   {categorical && idx.map((i) => (s.values[i] != null ? <circle key={i} cx={x(i)} cy={y(s.values[i]!)} r={4} fill={s.color} stroke="var(--plane)" strokeWidth={2} /> : null))}
+                  {!categorical && lineCount <= 2 && lastI >= 0 && hover == null && (
+                    <g className="fade-in" style={{ animationDelay: "0.9s" }}>
+                      <circle cx={x(lastI)} cy={y(s.values[lastI]!)} r={9} fill={s.color} opacity={0.2} />
+                      <circle cx={x(lastI)} cy={y(s.values[lastI]!)} r={4} fill={s.color} stroke="var(--plane)" strokeWidth={2} />
+                    </g>
+                  )}
                 </g>
               );
             })}
-            <line x1={m.l} x2={m.l + iw} y1={m.t + ih} y2={m.t + ih} stroke="var(--axis)" strokeWidth={1} />
+            <line x1={m.l} x2={m.l + iw} y1={m.t + ih} y2={m.t + ih} stroke="var(--grid)" strokeWidth={1} />
             {hover != null && (
               <g pointerEvents="none">
                 <line x1={x(hover)} x2={x(hover)} y1={m.t} y2={m.t + ih} stroke="var(--axis)" strokeWidth={1} />
@@ -225,24 +247,33 @@ export function LineChart({ days, labels, series, fmt, title, note, height = 220
   );
 }
 
-/** A word-sized trend line for stat rows. */
-export function Sparkline({ values, color = "var(--ink-2)", width = 84, height = 26 }: { values: (number | null)[]; color?: string; width?: number; height?: number }) {
+/** A word-sized trend with a soft wash, for tiles and hub cards. */
+export function Sparkline({ values, color = "var(--ink-2)", width = 84, height = 30, fill = true }: { values: (number | null)[]; color?: string; width?: number; height?: number; fill?: boolean }) {
+  const uid = useId().replace(/:/g, "");
   const v = values.filter((x): x is number => x != null);
   if (v.length < 3) return <svg width={width} height={height} aria-hidden />;
   const lo = Math.min(...v), hi = Math.max(...v);
-  const y = (val: number) => 4 + (1 - (hi === lo ? 0.5 : (val - lo) / (hi - lo))) * (height - 8);
+  const y = (val: number) => 5 + (1 - (hi === lo ? 0.5 : (val - lo) / (hi - lo))) * (height - 10);
   const x = (i: number) => 2 + (i / (values.length - 1)) * (width - 8);
-  const idx = values.map((_, i) => i);
-  const d = d3line<number>()
-    .defined((i) => values[i] != null)
-    .x((i) => x(i))
-    .y((i) => y(values[i]!))(idx);
-  let last = values.length - 1;
-  while (last > 0 && values[last] == null) last--;
+  const idx = values.map((_, i) => i).filter((i) => values[i] != null);
+  const d = d3line<number>().x((i) => x(i)).y((i) => y(values[i]!)).curve(curveMonotoneX)(idx);
+  const a = d3area<number>().x((i) => x(i)).y0(height).y1((i) => y(values[i]!)).curve(curveMonotoneX)(idx);
+  const last = idx[idx.length - 1];
   return (
-    <svg width={width} height={height} aria-hidden>
-      <path d={d ?? undefined} fill="none" stroke={color} strokeWidth={1.5} strokeLinejoin="round" strokeLinecap="round" opacity={0.75} />
-      {values[last] != null && <circle cx={x(last)} cy={y(values[last]!)} r={3} fill="var(--s1)" stroke="var(--plane)" strokeWidth={1.5} />}
+    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden style={{ maxWidth: "100%" }}>
+      {fill && (
+        <>
+          <defs>
+            <linearGradient id={uid} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor={color} stopOpacity={0.3} />
+              <stop offset="1" stopColor={color} stopOpacity={0} />
+            </linearGradient>
+          </defs>
+          <path d={a ?? undefined} fill={`url(#${uid})`} />
+        </>
+      )}
+      <path d={d ?? undefined} fill="none" stroke={color} strokeWidth={1.75} strokeLinejoin="round" strokeLinecap="round" />
+      <circle cx={x(last)} cy={y(values[last]!)} r={3} fill={color} stroke="var(--plane)" strokeWidth={1.5} />
     </svg>
   );
 }

@@ -21,7 +21,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
 
   return (
     <>
-      <PageHead title="Settings" />
+      <PageHead title="Settings" area="you" back={{ href: "/you", label: "You" }} />
 
       <Section title="You">
         <form action={saveProfile} className="grid max-w-xl gap-4 sm:grid-cols-2">
@@ -92,8 +92,11 @@ export default async function Settings({ searchParams }: { searchParams: Promise
         )}
       </Section>
 
-      <Section title="Sharing" hint="Who can see what is managed on the Together page.">
-        <Link className="btn" href="/together">Open Together</Link>
+      <Section title="Sharing and appearance" hint="Who can see what is managed on the Together page. Theme lives under You.">
+        <div className="flex flex-wrap gap-3">
+          <Link className="btn" href="/together">Open Together</Link>
+          <Link className="btn" href="/you">Appearance</Link>
+        </div>
       </Section>
 
       <Section title="Your data" hint="Everything shown in this app is derived from documents fetched from Oura's API and stored in your own database.">
@@ -117,7 +120,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
         </form>
       </Section>
 
-      <p className="dek border-t border-rule pt-4 text-sm text-ink-2">
+      <p className="dek px-1 text-sm text-ink-3">
         Ringside is a personal project and is not affiliated with, endorsed by or supported by Oura. It shows patterns in wearable data and is not medical advice.
       </p>
     </>

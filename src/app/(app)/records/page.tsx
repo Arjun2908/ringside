@@ -15,7 +15,7 @@ export default async function Records() {
   const user = await requireUser();
   const view = await loadView(user);
   const s = view.series;
-  if (s.days.length < 7) return (<><PageHead title="Records" /><Empty title="Records need at least a week of data" /></>);
+  if (s.days.length < 7) return (<><PageHead title="Records" area="insight" back={{ href: "/insights", label: "Insights" }} /><Empty title="Records need at least a week of data" /></>);
   const u = view.units;
   const need = view.need.minutes, goal = view.stepGoal;
   const total = s.col("totalSleep"), steps = s.col("steps"), ready = s.col("readiness"), bed = s.col("bedStart");
@@ -43,7 +43,7 @@ export default async function Records() {
 
   return (
     <>
-      <PageHead title="Records" dek={`${present(total).length.toLocaleString("en-US")} nights on record since ${fmtDay(s.days[0], { year: true })}.`} />
+      <PageHead title="Records" area="insight" back={{ href: "/insights", label: "Insights" }} dek={`${present(total).length.toLocaleString("en-US")} nights on record since ${fmtDay(s.days[0], { year: true })}.`} />
       <StatRow>
         <Stat label="Time asleep, all told" value={`${Math.round(hoursSlept).toLocaleString("en-US")} h`} sub={`about ${Math.round(hoursSlept / 24)} full days`} />
         <Stat label="Steps, all told" value={`${(sum(steps) / 1e6).toFixed(2)}M`} />
@@ -51,7 +51,6 @@ export default async function Records() {
         <Stat label="Workouts logged" value={sum(s.col("workoutCount")).toLocaleString("en-US")} sub={fmtDuration(sum(s.col("workoutMin")))} />
       </StatRow>
 
-      <div className="mt-6" />
       <Section title="Streaks" hint="Consecutive days. A day with no data ends a run.">
         <div className="overflow-x-auto">
           <table className="data">
@@ -77,7 +76,7 @@ export default async function Records() {
             <tbody>
               {recs.map((r) => (
                 <tr key={`${r.key}-${r.kind}`}>
-                  <td className="wrap">{r.kind === "high" ? "Highest" : "Lowest"} {lc(r.key)}</td>
+                  <td className="wrap">{r.kind === "high" ? "Highest" : "Lowest"} {lc(r.key).replace(/^(lowest|highest) /, "")}</td>
                   <td className="r font-semibold">{fmtMetric(r.key, r.value, u)}</td>
                   <td className="r text-ink-2">{fmtDay(r.day, { year: true })}</td>
                 </tr>

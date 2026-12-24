@@ -20,7 +20,7 @@ export default async function Trends({ searchParams }: { searchParams: Promise<R
   const user = await requireUser();
   const view = await loadView(user);
   const s = view.series;
-  if (!s.days.length) return (<><PageHead title="Trends" /><Empty title="No data yet" /></>);
+  if (!s.days.length) return (<><PageHead title="Trends" area="insight" back={{ href: "/insights", label: "Insights" }} /><Empty title="No data yet" /></>);
   const key: MetricKey = q.m && isMetricKey(q.m) ? q.m : "hrv";
   const def = METRIC[key];
   const range = parseRange(q.range, "180");
@@ -63,8 +63,8 @@ export default async function Trends({ searchParams }: { searchParams: Promise<R
 
   return (
     <>
-      <PageHead title="Trends" dek={dek} />
-      <div className="mb-6 flex flex-wrap items-end gap-x-6 gap-y-3">
+      <PageHead title="Trends" area="insight" back={{ href: "/insights", label: "Insights" }} dek={dek} />
+      <div className="relative flex flex-wrap items-end gap-x-4 gap-y-3">
         <Suspense>
           <MetricPicker param="m" value={key} label="Metric" />
         </Suspense>
@@ -78,7 +78,6 @@ export default async function Trends({ searchParams }: { searchParams: Promise<R
         <Stat label="Day-to-day spread" value={spread != null ? fmtMetric(key, spread, u, { delta: true }).replace(/^[+−]/, "±") : "–"} sub="one standard deviation" />
       </StatRow>
 
-      <div className="mt-6" />
       <Section title={def.label} hint={`Dots are single days; the line is the ${smooth}-day average; the band is your normal range at the time.${cps.length ? " Dashed markers show sustained shifts in level." : ""}`}>
         <LineChart
           days={w.days}
@@ -99,7 +98,7 @@ export default async function Trends({ searchParams }: { searchParams: Promise<R
         </Section>
       ) : null}
 
-      <div className="grid gap-x-10 lg:grid-cols-2">
+      <div className="grid gap-3.5 lg:grid-cols-2 lg:gap-4">
         <Section title="By day of the week" hint="Average for each weekday in this period.">
           <LineChart days={WEEKDAYS} labels={WEEKDAYS} fmt={fmt} height={190} series={[{ name: "Average", color: "var(--s1)", values: wd.map((x) => x.mean) }]} />
         </Section>

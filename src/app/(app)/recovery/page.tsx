@@ -23,7 +23,7 @@ export default async function Recovery({ searchParams }: { searchParams: Promise
   const view = await loadView(user);
   const s = view.series;
   const last = s.last("hrv");
-  if (last < 0) return (<><PageHead title="Recovery" /><Empty title="No recovery data yet">HRV, resting heart rate and temperature appear after your first synced night.</Empty></>);
+  if (last < 0) return (<><PageHead title="Recovery" area="recovery" back={{ href: "/body", label: "Body" }} /><Empty title="No recovery data yet">HRV, resting heart rate and temperature appear after your first synced night.</Empty></>);
   const range = parseRange(q.range, "90");
   const w = windowFor(view, range);
   const u = view.units;
@@ -40,6 +40,7 @@ export default async function Recovery({ searchParams }: { searchParams: Promise
   const b = bucket(w.days, 92);
   const temp = sliceCol(s.col("tempDev"), w);
   const res = s.col("resilience")[s.last("resilience")];
+  const resc = s.last("resilience") >= 0 ? s.rows[s.last("resilience")]?.resc : undefined;
 
   // Nights where HRV fell and resting heart rate rose together, with whatever was tagged the day before.
   const strain: { day: string; hrv: number; rhr: number; temp: number | null; tags: string[] }[] = [];
@@ -59,7 +60,7 @@ export default async function Recovery({ searchParams }: { searchParams: Promise
 
   return (
     <>
-      <PageHead title="Recovery" dek={dek} aside={<RangeTabs current={range.id} base="/recovery" options={["30", "90", "180", "365", "all"]} />} />
+      <PageHead title="Recovery" area="recovery" back={{ href: "/body", label: "Body" }} dek={dek} aside={<RangeTabs current={range.id} base="/recovery" options={["30", "90", "180", "365", "all"]} />} />
       <StatRow>
         <Stat label="HRV, 7-night average" value={hrv7 != null ? `${Math.round(hrv7)} ms` : "–"} sub={sigH ? `30-day normal ${Math.round(sigH.baseline)} ms` : undefined} tone={sigH?.verdict === 1 ? "good" : sigH?.verdict === -1 ? "watch" : undefined} />
         <Stat label="Lowest HR, 7-night average" value={rhr7 != null ? `${rhr7.toFixed(1)} bpm` : "–"} sub={sigR ? `30-day normal ${sigR.baseline.toFixed(1)} bpm` : undefined} tone={sigR?.verdict === 1 ? "good" : sigR?.verdict === -1 ? "watch" : undefined} />
@@ -67,7 +68,6 @@ export default async function Recovery({ searchParams }: { searchParams: Promise
         <Stat label="Resilience" value={res != null ? <span className="capitalize">{RESILIENCE_LEVELS[res - 1]}</span> : "–"} sub="Oura's two-week read" />
       </StatRow>
 
-      <div className="mt-6" />
       <Section title="Overnight HRV" hint={`Dots are single nights; the line is the ${smooth}-night average; the band is your normal range (30-day mean ± 1 SD).${cps.length ? " Dashed markers show where the level shifted and stayed shifted." : ""}`}>
         <LineChart
           days={w.days}
@@ -75,8 +75,8 @@ export default async function Recovery({ searchParams }: { searchParams: Promise
           height={250}
           band={{ lo: sliceCol(hrvBand.lo, w), hi: sliceCol(hrvBand.hi, w), label: "Normal range" }}
           series={[
-            { name: "Nightly", color: "var(--s1)", kind: "dots", values: sliceCol(hrv, w) },
-            { name: `${smooth}-night average`, color: "var(--s1)", values: sliceCol(rolling(hrv, smooth), w) },
+            { name: "Nightly", color: "var(--c-recovery)", kind: "dots", values: sliceCol(hrv, w) },
+            { name: `${smooth}-night average`, color: "var(--c-recovery)", values: sliceCol(rolling(hrv, smooth), w) },
           ]}
           marks={cps.map((c) => ({ index: c.index, label: `${c.shift > 0 ? "+" : "−"}${Math.abs(Math.round(c.shift))} ms from ${fmtDay(w.days[c.index])}` }))}
         />
@@ -95,7 +95,7 @@ export default async function Recovery({ searchParams }: { searchParams: Promise
         />
       </Section>
 
-      <div className="grid gap-x-10 lg:grid-cols-2">
+      <div className="grid gap-3.5 lg:grid-cols-2 lg:gap-4">
         <Section title="Skin temperature" hint={`Deviation from your own baseline. ${unitNote(b.unit)}`}>
           <BarChart
             labels={b.labels}
@@ -118,16 +118,16 @@ export default async function Recovery({ searchParams }: { searchParams: Promise
           <div className="overflow-x-auto">
             <table className="data">
               <thead>
-                <tr><th>Night ending</th><th className="r">HRV</th><th className="r">Lowest HR</th><th className="r">Temperature</th><th className="r">Tagged the day before</th></tr>
+                <tr><th>Night ending</th><th className="r">HRV</th><th className="r">Lowest HR</th><th className="r hidden sm:table-cell">Temperature</th><th className="r">Tagged before</th></tr>
               </thead>
               <tbody>
                 {strain.slice(-12).reverse().map((r) => (
                   <tr key={r.day}>
-                    <td>{fmtDay(r.day, { weekday: true, year: true })}</td>
+                    <td className="wrap">{fmtDay(r.day, { year: true })}</td>
                     <td className="r">{fmtMetric("hrv", r.hrv, u)}</td>
                     <td className="r">{fmtMetric("lowHr", r.rhr, u)}</td>
-                    <td className="r">{fmtMetric("tempDev", r.temp, u)}</td>
-                    <td className="r">{r.tags.length ? r.tags.join(", ") : <span className="text-ink-2">nothing</span>}</td>
+                    <td className="r hidden sm:table-cell">{fmtMetric("tempDev", r.temp, u)}</td>
+                    <td className="r wrap">{r.tags.length ? r.tags.join(", ") : <span className="text-ink-2">nothing</span>}</td>
                   </tr>
                 ))}
               </tbody>
@@ -139,7 +139,7 @@ export default async function Recovery({ searchParams }: { searchParams: Promise
         )}
       </Section>
 
-      <div className="grid gap-x-10 lg:grid-cols-2">
+      <div className="grid gap-3.5 lg:grid-cols-2 lg:gap-4">
         <Section title="Readiness score" hint="Oura's daily score, for reference beside the raw signals above.">
           <LineChart days={w.days} fmt={metricFmt("readiness", u)} height={200} series={[{ name: "Daily", color: "var(--s1)", kind: "dots", values: sliceCol(s.col("readiness"), w) }, { name: `${smooth}-day average`, color: "var(--s1)", values: sliceCol(rolling(s.col("readiness"), smooth), w) }]} />
         </Section>
@@ -150,7 +150,13 @@ export default async function Recovery({ searchParams }: { searchParams: Promise
         ) : null}
       </div>
 
-      <div className="grid gap-x-10 lg:grid-cols-2">
+      {resc ? (
+        <Section title="What your resilience is made of" hint="Oura builds its resilience level from three things over about two weeks. Each is scored out of 100.">
+          <MeterList items={[{ label: "Sleep recovery", value: resc.sleep_recovery ?? null }, { label: "Daytime recovery", value: resc.daytime_recovery ?? null }, { label: "Stress load", value: resc.stress ?? null }]} />
+        </Section>
+      ) : null}
+
+      <div className="grid gap-3.5 lg:grid-cols-2 lg:gap-4">
         <Section title="Breathing rate" hint="Very stable for most people; a sustained rise is worth noticing.">
           <LineChart days={w.days} fmt={metricFmt("breath", u)} height={180} series={[{ name: "Nightly", color: "var(--s3)", kind: "dots", values: sliceCol(s.col("breath"), w) }, { name: `${smooth}-night average`, color: "var(--s3)", values: sliceCol(rolling(s.col("breath"), smooth), w) }]} />
         </Section>
@@ -158,7 +164,7 @@ export default async function Recovery({ searchParams }: { searchParams: Promise
           <LineChart days={w.days} fmt={metricFmt("spo2", u)} height={180} series={[{ name: "Nightly", color: "var(--s3)", kind: "dots", values: sliceCol(s.col("spo2"), w) }, { name: `${smooth}-night average`, color: "var(--s3)", values: sliceCol(rolling(s.col("spo2"), smooth), w) }]} />
         </Section>
       </div>
-      <p className="dek border-t border-rule pt-4 text-sm text-ink-2">These are patterns in wearable data, not a diagnosis. If something here worries you, a clinician is the right person to ask.</p>
+      <p className="dek px-1 text-sm text-ink-3">These are patterns in wearable data, not a diagnosis. If something here worries you, a clinician is the right person to ask.</p>
     </>
   );
 }

@@ -81,4 +81,12 @@ export const MIGRATIONS: string[] = [
     expires_at timestamptz
   );
   `,
+  `
+  CREATE TABLE IF NOT EXISTS battery_days (
+    user_id uuid NOT NULL,
+    day text NOT NULL,
+    samples jsonb NOT NULL,
+    PRIMARY KEY (user_id, day)
+  );
+  `,
 ];

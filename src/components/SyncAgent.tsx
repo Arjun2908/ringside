@@ -58,11 +58,11 @@ export function SyncAgent({ initial, demo }: { initial: SyncStatus; demo: boolea
   }, [demo, initial.connected, initial.lastSyncAt, router]);
 
   if (demo) {
-    return <p className="mb-5 border-b border-rule pb-3 text-sm text-ink-2">Sample data for two invented people. Nothing here comes from a real ring.</p>;
+    return <p className="relative -mb-1 text-xs text-ink-3">Sample data for two invented people, not a real ring.</p>;
   }
   if (status.lastError) {
     return (
-      <p className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-rule pb-3 text-sm" role="alert">
+      <p className="card relative flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-sm" role="alert">
         <span>{status.lastError}</span>
         {/sign-in|Sign in/.test(status.lastError) ? (
           <a className="link" href="/api/auth/login">
@@ -74,7 +74,7 @@ export function SyncAgent({ initial, demo }: { initial: SyncStatus; demo: boolea
   }
   if (!status.backfillDone && status.connected) {
     return (
-      <p className="mb-5 border-b border-rule pb-3 text-sm text-ink-2" role="status">
+      <p className="card relative px-4 py-3 text-sm text-ink-2" role="status">
         {working ? "Bringing in your history" : "History import paused"}
         {status.reachedDay ? `, back to ${monthOf(status.reachedDay)} so far` : ""}. {working ? "You can keep using the app; charts fill in as it goes." : "It resumes whenever the app is open."}
       </p>

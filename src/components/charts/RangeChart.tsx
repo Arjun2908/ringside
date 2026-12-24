@@ -86,7 +86,7 @@ export function RangeChart({ days, series, title, note, height = 240, footer }: 
           >
             {ticks.map((t) => (
               <g key={t}>
-                <line x1={m.l} x2={m.l + iw} y1={y(t)} y2={y(t)} stroke={t === 0 ? "var(--axis)" : "var(--grid)"} strokeWidth={1} />
+                <line x1={m.l} x2={m.l + iw} y1={y(t)} y2={y(t)} stroke="var(--grid)" strokeWidth={1} />
                 <text x={m.l - 8} y={y(t)} dy="0.32em" textAnchor="end" fontSize={11} fill="var(--ink-2)" className="num">
                   {fmtClock(t).replace(":00", "")}
                 </text>
@@ -102,7 +102,7 @@ export function RangeChart({ days, series, title, note, height = 240, footer }: 
                 {days.map((_, i) => {
                   const a = s.start[i], b = s.end[i];
                   if (a == null || b == null) return null;
-                  const r = Math.min(4, bw / 2);
+                  const r = bw / 2;
                   return <rect key={i} x={cx(i, j) - bw / 2} y={y(a)} width={bw} height={Math.max(1, y(b) - y(a))} rx={r} opacity={hover != null && hover !== i ? 0.5 : 1} />;
                 })}
               </g>

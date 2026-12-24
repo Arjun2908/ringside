@@ -78,6 +78,17 @@ export const heartDays = pgTable(
   (t) => [primaryKey({ columns: [t.userId, t.day] })],
 );
 
+/** Ring battery, bucketed to 15 minutes of local time. samples: [minuteOfDay, level, onCharger 0|1][] */
+export const batteryDays = pgTable(
+  "battery_days",
+  {
+    userId: uuid("user_id").notNull(),
+    day: text("day").notNull(),
+    samples: jsonb("samples").$type<[number, number, number][]>().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.day] })],
+);
+
 export const syncState = pgTable("sync_state", {
   userId: uuid("user_id").primaryKey(),
   /** Backfill walks backwards; this is the exclusive end day of the next window. Null = not started. */

@@ -20,14 +20,23 @@ export function useWidth<T extends HTMLElement>() {
   return { ref, width };
 }
 
+/** Whether the dark theme is showing. Follows the saved theme, and the system when that is "auto". */
 export function useDark(): boolean {
-  const [dark, setDark] = useState(false);
+  const [dark, setDark] = useState(true);
   useEffect(() => {
-    const mq = window.matchMedia("(prefers-color-scheme: dark)");
-    const on = () => setDark(mq.matches);
-    on();
-    mq.addEventListener("change", on);
-    return () => mq.removeEventListener("change", on);
+    const mq = window.matchMedia("(prefers-color-scheme: light)");
+    const read = () => {
+      const t = document.documentElement.dataset.theme;
+      setDark(t === "light" ? false : t === "auto" ? !mq.matches : true);
+    };
+    read();
+    mq.addEventListener("change", read);
+    const mo = new MutationObserver(read);
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    return () => {
+      mq.removeEventListener("change", read);
+      mo.disconnect();
+    };
   }, []);
   return dark;
 }
@@ -95,24 +104,24 @@ export function ChartFrame({
   const [showTable, setShowTable] = useState(false);
   return (
     <figure className="min-w-0">
-      {(title || table) && (
-        <figcaption className="mb-2 flex items-start justify-between gap-3">
+      {(title || table || (legend && legend.length > 1)) && (
+        <figcaption className="mb-2.5 flex items-start justify-between gap-3">
           <div className="min-w-0">
-            {title ? <div className="font-medium leading-snug">{title}</div> : null}
-            {note ? <div className="text-sm text-ink-2 leading-snug">{note}</div> : null}
+            {title ? <div className="font-semibold leading-snug">{title}</div> : null}
+            {note ? <div className="text-sm leading-snug text-ink-2">{note}</div> : null}
+            {legend && !showTable ? (
+              <div className={title || note ? "mt-2" : "pt-1"}>
+                <Legend items={legend} />
+              </div>
+            ) : null}
           </div>
           {table ? (
-            <button type="button" className="btn btn-sm shrink-0" aria-pressed={showTable} onClick={() => setShowTable((s) => !s)}>
+            <button type="button" className="shrink-0 cursor-pointer rounded-full border border-rule bg-transparent px-2.5 py-1 text-xs font-semibold text-ink-2 hover:text-ink" aria-pressed={showTable} onClick={() => setShowTable((s) => !s)}>
               {showTable ? "Chart" : "Table"}
             </button>
           ) : null}
         </figcaption>
       )}
-      {legend && !showTable ? (
-        <div className="mb-2">
-          <Legend items={legend} />
-        </div>
-      ) : null}
       {showTable && table ? (
         <div className="max-h-80 overflow-auto">
           <table className="data">
@@ -176,8 +185,8 @@ export function mix(a: string, b: string, t: number): string {
 }
 
 export const RAMP = {
-  light: { seq: ["#dbe9fb", "#9dc8f7", "#519ced", "#2370cd", "#0e3d7e"], neg: "#c5302f", pos: "#1b64be", mid: "#e6e9ef", empty: "#e6e9ef" },
-  dark: { seq: ["#16294a", "#1757ac", "#257de0", "#6aabf1", "#cce3fd"], neg: "#eb6263", pos: "#338ced", mid: "#252d3f", empty: "#1b2232" },
+  light: { seq: ["#dbe9fb", "#9dc8f7", "#519ced", "#2370cd", "#0e3d7e"], neg: "#c5302f", pos: "#1b64be", mid: "#e9ecf2", empty: "#eef0f5" },
+  dark: { seq: ["#1a2740", "#1f4fa3", "#338ced", "#7fb6f5", "#d9eafe"], neg: "#eb6263", pos: "#338ced", mid: "#222a3c", empty: "#1a2132" },
 };
 
 /** t in 0..1 → color along a 5-stop single-hue ramp. */
@@ -213,4 +222,4 @@ export function niceScale(fmt: Fmt, lo: number, hi: number, count = 4): { scale:
 }
 
 /** Text over data: a halo in the surface color keeps reference labels readable where they cross a mark. */
-export const HALO = { paintOrder: "stroke", stroke: "var(--plane)", strokeWidth: 4, strokeLinejoin: "round" } as const;
+export const HALO = { paintOrder: "stroke", stroke: "var(--plane)", strokeWidth: 5, strokeLinejoin: "round" } as const;

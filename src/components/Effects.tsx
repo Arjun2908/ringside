@@ -3,6 +3,7 @@ import { METRIC, fmtMetric, type MetricKey, type Units } from "@/lib/metrics";
 import { Mark } from "./ui";
 
 const WORD = { better: "Better", worse: "Worse", unclear: "No clear change", changed: "Changed" } as const;
+const SHORT = { better: "Better", worse: "Worse", unclear: "Unclear", changed: "Changed" } as const;
 
 /** Before/after (or without/with) table: the two averages, the gap with its plausible range, and a plain verdict. */
 export function EffectTable({ rows, units, aLabel, bLabel }: { rows: { key: MetricKey; cmp: Comparison }[]; units: Units; aLabel: string; bLabel: string }) {
@@ -35,7 +36,8 @@ export function EffectTable({ rows, units, aLabel, bLabel }: { rows: { key: Metr
                 <td className="r">
                   <span className="inline-flex items-center gap-1">
                     {v === "better" ? <Mark tone="good" /> : v === "worse" ? <Mark tone="watch" /> : <Mark tone="note" />}
-                    {WORD[v]}
+                    <span className="sm:hidden">{SHORT[v]}</span>
+                    <span className="hidden sm:inline">{WORD[v]}</span>
                   </span>
                 </td>
               </tr>

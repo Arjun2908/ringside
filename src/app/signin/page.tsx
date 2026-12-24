@@ -18,33 +18,37 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<R
   const q = await searchParams;
   const error = q.error ? (ERRORS[q.error] ?? "Sign-in failed. Try again.") : null;
   return (
-    <main className="mx-auto flex min-h-dvh max-w-xl flex-col justify-center px-6 py-12">
-      <Wordmark />
-      <h1 className="mt-10 text-4xl">Your ring&rsquo;s data, read against your own normal.</h1>
-      <p className="dek mt-4 text-lg text-ink-2">
-        Ringside pulls your full Oura history and looks for what the daily scores leave out: what moves your HRV, whether a change you made worked, how your sleep timing drifts, and how two people&rsquo;s days line up.
-      </p>
-      {error ? (
-        <p className="mt-6 border-l-2 border-[var(--crit)] pl-3" role="alert">
-          {error}
-        </p>
-      ) : null}
-      {q.deleted ? <p className="mt-6 border-l-2 border-[var(--axis)] pl-3">Your data here was deleted and Oura was disconnected.</p> : null}
-      <div className="mt-8 flex flex-wrap gap-3">
-        {env.ouraConfigured ? (
-          <a className="btn btn-solid" href={`/api/auth/login${q.invite ? `?invite=${encodeURIComponent(q.invite)}` : ""}`}>
-            Sign in with Oura
-          </a>
-        ) : null}
-        {env.demoEnabled ? (
-          <form action="/api/auth/demo" method="post">
-            <button className={`btn ${env.ouraConfigured ? "" : "btn-solid"}`}>Explore with sample data</button>
-          </form>
-        ) : null}
+    <main className="relative mx-auto flex min-h-dvh max-w-md flex-col px-6 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+      <div className="atmo" data-area="today" aria-hidden />
+      <div className="relative">
+        <Wordmark />
       </div>
-      <p className="mt-8 max-w-prose text-sm text-ink-2">
-        Signing in goes through Oura; Ringside never sees your password. It reads your data and cannot change anything in your Oura account. API access needs an active Oura Membership. Not affiliated with Oura.
-      </p>
+      <div className="relative my-auto py-10">
+        {/* a quiet dial: the app's one recurring image */}
+        <svg viewBox="0 0 200 200" className="mb-10 w-40" aria-hidden>
+          <circle cx="100" cy="100" r="82" fill="none" stroke="var(--wash)" strokeWidth="14" />
+          <path className="draw" pathLength={1} style={{ ["--len" as string]: 1 }} d="M100 18a82 82 0 0 1 71 41" fill="none" stroke="var(--c-sleep)" strokeWidth="14" strokeLinecap="round" />
+          <path className="draw" pathLength={1} style={{ ["--len" as string]: 1, animationDelay: "0.25s" }} d="M176 76a82 82 0 0 1 -22 86" fill="none" stroke="var(--c-recovery)" strokeWidth="14" strokeLinecap="round" />
+          <path className="draw" pathLength={1} style={{ ["--len" as string]: 1, animationDelay: "0.5s" }} d="M138 173a82 82 0 0 1 -112 -40" fill="none" stroke="var(--c-activity)" strokeWidth="14" strokeLinecap="round" />
+        </svg>
+        <h1 className="text-[2.6rem] font-normal leading-[1.02]">Your ring&rsquo;s data, read against your own normal.</h1>
+        <p className="dek mt-4 text-lg leading-snug text-ink-2">Your whole Oura history, and the questions the daily scores leave out: what moves your HRV, whether a change worked, how two people&rsquo;s days line up.</p>
+        {error ? <p className="card mt-6 px-4 py-3 text-sm" role="alert">{error}</p> : null}
+        {q.deleted ? <p className="card mt-6 px-4 py-3 text-sm">Your data here was deleted and Oura was disconnected.</p> : null}
+        <div className="mt-8 flex flex-col gap-2.5">
+          {env.ouraConfigured ? (
+            <a className="btn btn-solid h-13 text-base" href={`/api/auth/login${q.invite ? `?invite=${encodeURIComponent(q.invite)}` : ""}`}>
+              Sign in with Oura
+            </a>
+          ) : null}
+          {env.demoEnabled ? (
+            <form action="/api/auth/demo" method="post">
+              <button className={`btn h-13 w-full text-base ${env.ouraConfigured ? "" : "btn-solid"}`}>Explore with sample data</button>
+            </form>
+          ) : null}
+        </div>
+      </div>
+      <p className="relative text-xs leading-relaxed text-ink-3">Sign-in goes through Oura; Ringside never sees your password and cannot change anything in your account. API access needs an active Oura Membership. Not affiliated with Oura.</p>
     </main>
   );
 }

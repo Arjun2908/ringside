@@ -16,15 +16,17 @@ const STAGES = [
  * One night: sleep stages as lanes, with heart rate and HRV underneath on the same clock.
  * Three small charts sharing an x-axis, rather than three scales squeezed onto one plot.
  */
-export function Hypnogram({ phases, startMin, hr, hrv, title, note }: { phases: string; startMin: number; hr?: (number | null)[]; hrv?: (number | null)[]; title?: string; note?: React.ReactNode }) {
+export function Hypnogram({ phases, startMin, hr, hrv, movement, compact, title, note }: { phases: string; startMin: number; hr?: (number | null)[]; hrv?: (number | null)[]; movement?: number[]; compact?: boolean; title?: string; note?: React.ReactNode }) {
   const { ref, width } = useWidth<HTMLDivElement>();
   const [hover, setHover] = useState<number | null>(null);
   const n = phases.length;
   const m = { l: 44, r: 8 };
   const iw = Math.max(10, width - m.l - m.r);
-  const lane = 16;
-  const stageH = lane * 4;
-  const subH = 56;
+  const lane = compact ? 14 : 18;
+  const hasMove = (movement?.length ?? 0) > 3;
+  const moveH = hasMove ? 20 : 0;
+  const stageH = lane * 4 + moveH;
+  const subH = compact ? 46 : 58;
   const gapY = 18;
   const hasHr = (hr?.filter((v) => v != null).length ?? 0) > 3;
   const hasHrv = (hrv?.filter((v) => v != null).length ?? 0) > 3;
@@ -61,7 +63,7 @@ export function Hypnogram({ phases, startMin, hr, hrv, title, note }: { phases: 
         <text x={m.l - 8} y={y(hi)} dy="0.32em" textAnchor="end" fontSize={10.5} fill="var(--ink-2)" className="num">{Math.round(hi)}</text>
         <text x={m.l - 8} y={y(lo)} dy="0.32em" textAnchor="end" fontSize={10.5} fill="var(--ink-2)" className="num">{Math.round(lo)}</text>
         <text x={m.l + iw} y={top - 4} textAnchor="end" fontSize={10.5} fill="var(--ink-2)">{unit}</text>
-        <path d={d ?? undefined} fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+        <path className="draw" pathLength={1} style={{ ["--len" as string]: 1 }} d={d ?? undefined} fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
         {hi2 != null && vals[hi2] != null && <circle cx={xi(hi2)} cy={y(vals[hi2]!)} r={4.5} fill={color} stroke="var(--plane)" strokeWidth={2} />}
       </g>
     );
@@ -124,8 +126,14 @@ export function Hypnogram({ phases, startMin, hr, hrv, title, note }: { phases: 
               const k = STAGES.findIndex((s) => s.code === r.code);
               if (k < 0) return null;
               const w = Math.max(1, x(r.to) - x(r.from) - (x(r.to) - x(r.from) > 4 ? 1 : 0));
-              return <rect key={i} x={x(r.from)} y={6 + k * lane + 2} width={w} height={lane - 4} rx={Math.min(3, w / 2)} fill={STAGES[k].color} />;
+              return <rect key={i} x={x(r.from)} y={6 + k * lane + 2} width={w} height={lane - 4} rx={Math.min(4, w / 2)} fill={STAGES[k].color} />;
             })}
+            {hasMove && (
+              <g>
+                <text x={m.l - 8} y={6 + lane * 4 + 12} dy="0.32em" textAnchor="end" fontSize={10.5} fill="var(--ink-2)">Moving</text>
+                {movement!.map((v, k) => (v > 0.02 ? <rect key={k} x={x(k) + 0.5} y={6 + lane * 4 + 4 + (1 - Math.min(1, v * 1.6)) * 14} width={Math.max(1, iw / n - 1)} height={Math.max(1.5, Math.min(1, v * 1.6) * 14)} rx={1} fill="var(--ink-2)" opacity={0.55} /> : null))}
+              </g>
+            )}
             {hasHr && sub(hr!, hrTop, "var(--s8)", "bpm")}
             {hasHrv && sub(hrv!, hrvTop, "var(--s7)", "ms HRV")}
             {hourTicks.map((t) => (

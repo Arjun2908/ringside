@@ -53,6 +53,10 @@ export type DailyMetrics = {
   bdi?: number;
   vo2?: number;
   vascAge?: number;
+  /** Pulse wave velocity, m/s: how fast the pulse travels along the arteries. */
+  pwv?: number;
+  /** Guided or unguided moments (meditation, breathing, rest), minutes. */
+  momentMin?: number;
   // contributors as returned (1–100)
   sc?: Record<string, number>;
   rc?: Record<string, number>;
@@ -66,7 +70,7 @@ export type DailyMetrics = {
 
 export type MetricKey = Exclude<keyof DailyMetrics, "stressDay" | "sc" | "rc" | "ac" | "resc" | "tags" | "restMode" | "tz">;
 
-export type Unit = "score" | "min" | "bpm" | "ms" | "steps" | "kcal" | "pct" | "degC" | "clock" | "count" | "brpm" | "km" | "ml" | "years" | "level" | "frac";
+export type Unit = "mps" | "score" | "min" | "bpm" | "ms" | "steps" | "kcal" | "pct" | "degC" | "clock" | "count" | "brpm" | "km" | "ml" | "years" | "level" | "frac";
 export type Group = "Sleep" | "Recovery" | "Stress" | "Activity" | "Heart";
 
 export type MetricDef = {
@@ -124,6 +128,8 @@ export const METRICS: MetricDef[] = [
   { key: "dayHr", label: "Daytime heart rate", unit: "bpm", group: "Heart", better: "down" },
   { key: "vo2", label: "VO2 max", unit: "ml", group: "Heart", better: "up" },
   { key: "vascAge", label: "Cardiovascular age", unit: "years", group: "Heart", better: "down" },
+  { key: "pwv", label: "Pulse wave velocity", unit: "mps", group: "Heart", better: "down" },
+  { key: "momentMin", label: "Moments", unit: "min", group: "Stress", better: "up", additive: true },
 ];
 
 export const METRIC: Record<MetricKey, MetricDef> = Object.fromEntries(METRICS.map((m) => [m.key, m])) as Record<MetricKey, MetricDef>;
@@ -174,6 +180,8 @@ export function fmtMetric(key: MetricKey, v: number | null | undefined, units: U
       return `${sign}${nf0.format(a)} ml/kg/min`;
     case "years":
       return `${sign}${nf0.format(a)} yr`;
+    case "mps":
+      return `${sign}${nf1.format(a)} m/s`;
     case "level":
       return opts.delta ? `${sign}${nf1.format(a)}` : (RESILIENCE_LEVELS[Math.round(v) - 1] ?? nf1.format(v));
     case "frac":

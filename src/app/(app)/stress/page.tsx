@@ -17,7 +17,7 @@ export default async function Stress({ searchParams }: { searchParams: Promise<R
   const user = await requireUser();
   const view = await loadView(user);
   const s = view.series;
-  if (s.last("stressMin") < 0) return (<><PageHead title="Stress" /><Empty title="No daytime stress data yet">Oura&rsquo;s stressed and restored time needs a Gen3 or newer ring and usually appears a day after you start wearing it.</Empty></>);
+  if (s.last("stressMin") < 0) return (<><PageHead title="Stress" area="stress" back={{ href: "/body", label: "Body" }} /><Empty title="No daytime stress data yet">Oura&rsquo;s stressed and restored time needs a Gen3 or newer ring and usually appears a day after you start wearing it.</Empty></>);
   const range = parseRange(q.range);
   const w = windowFor(view, range);
   const ws = windowSeries(view, w);
@@ -43,12 +43,14 @@ export default async function Stress({ searchParams }: { searchParams: Promise<R
   });
   const afterShort = compare(okDays, shortDays, { seed: 99 });
   const resCol = sliceCol(s.col("resilience"), w);
+  const momentDays = s.col("momentMin").filter((v): v is number => v != null && v > 0);
+  const withMoment = compare(s.col("recoveryMin").filter((_, i) => !(s.col("momentMin")[i]! > 0)), s.col("recoveryMin").filter((_, i) => s.col("momentMin")[i]! > 0), { seed: 5 });
 
   const dek = aS != null && aR != null ? `A typical day here has ${fmtDuration(aS)} of stressed time and ${fmtDuration(aR)} of restored time${worst?.mean != null ? `; ${WEEKDAYS_LONG[worst.weekday]}s run hottest` : ""}.` : undefined;
 
   return (
     <>
-      <PageHead title="Stress" dek={dek} aside={<RangeTabs current={range.id} base="/stress" />} />
+      <PageHead title="Stress" area="stress" back={{ href: "/body", label: "Body" }} dek={dek} aside={<RangeTabs current={range.id} base="/stress" />} />
       <StatRow>
         <Stat label="Stressed, daily average" value={aS != null ? fmtDuration(aS) : "–"} />
         <Stat label="Restored, daily average" value={aR != null ? fmtDuration(aR) : "–"} />
@@ -56,7 +58,6 @@ export default async function Stress({ searchParams }: { searchParams: Promise<R
         <Stat label="Resilience" value={s.col("resilience")[s.last("resilience")] != null ? <span className="capitalize">{RESILIENCE_LEVELS[s.col("resilience")[s.last("resilience")]! - 1]}</span> : "–"} sub="Oura's two-week read" />
       </StatRow>
 
-      <div className="mt-6" />
       <Section title="Stressed against restored" hint={`Restored time rises from the line, stressed time hangs below it. ${unitNote(b.unit)}`}>
         <BarChart
           labels={b.labels}
@@ -71,7 +72,7 @@ export default async function Stress({ searchParams }: { searchParams: Promise<R
         />
       </Section>
 
-      <div className="grid gap-x-10 lg:grid-cols-2">
+      <div className="grid gap-3.5 lg:grid-cols-2 lg:gap-4">
         <Section title="How the days were labelled" hint="Oura's summary for each day in this period.">
           <SegmentBar
             parts={[
@@ -106,6 +107,18 @@ export default async function Stress({ searchParams }: { searchParams: Promise<R
           <LineChart days={w.days} fmt={{ kind: "duration" }} height={190} refs={[{ y: 0, label: "Even" }]} series={[{ name: "Daily", color: "var(--s1)", kind: "dots", values: balance }, { name: "7-day average", color: "var(--s1)", values: sliceCol(rolling(s.col("stressMin").map((v, i) => (v != null && s.col("recoveryMin")[i] != null ? s.col("recoveryMin")[i]! - v : null)), 7), w) }]} />
         </Section>
       )}
+
+      <Section title="Moments" hint="Meditation, breathing and rest sessions recorded in the Oura app, and whether days with one end up more restored.">
+        {momentDays.length ? (
+          <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+            <Stat label="Days with a moment" value={momentDays.length} sub={`${fmtDuration(mean(momentDays)!)} on average`} />
+            {withMoment ? <Stat label="Restored, with a moment" value={fmtDuration(withMoment.b.mean)} /> : null}
+            {withMoment ? <Stat label="Restored, without" value={fmtDuration(withMoment.a.mean)} sub={withMoment.p < 0.1 ? `a ${fmtDuration(Math.abs(withMoment.diff))} gap, unlikely to be chance` : "no clear difference yet"} tone={withMoment.p < 0.1 && withMoment.diff > 0 ? "good" : undefined} /> : null}
+          </div>
+        ) : (
+          <p className="text-ink-2">No moments recorded yet. Sessions you start in the Oura app show up here, with their effect.</p>
+        )}
+      </Section>
 
       {resCol.some((v) => v != null) ? (
         <Section title="Resilience" hint="Oura's level from limited (1) to exceptional (5), built from two weeks of sleep, daytime recovery and stress.">

@@ -2,6 +2,7 @@ import { addDays, dayRange, minutesFromDay, parseLocal, type Day } from "./dates
 import type { DailyMetrics } from "./metrics";
 import { RESILIENCE_LEVELS } from "./metrics";
 import type {
+  BatteryRow,
   CardioAgeDoc,
   DailyActivityDoc,
   DailyReadinessDoc,
@@ -13,6 +14,7 @@ import type {
   EnhancedTagDoc,
   HeartRateRow,
   RestModeDoc,
+  SessionDoc,
   SleepDoc,
   Vo2Doc,
   WorkoutDoc,
@@ -80,6 +82,7 @@ export type DayDocs = Partial<{
   daily_cardiovascular_age: CardioAgeDoc[];
   vo2_max: Vo2Doc[];
   workout: WorkoutDoc[];
+  session: SessionDoc[];
   enhanced_tag: EnhancedTagDoc[];
   rest_mode_period: RestModeDoc[];
 }>;
@@ -173,6 +176,9 @@ export function buildDaily(day: Day, docs: DayDocs, heartHourly?: (number | null
   }
   m.vo2 = num(docs.vo2_max?.[0]?.vo2_max);
   m.vascAge = num(docs.daily_cardiovascular_age?.[0]?.vascular_age);
+  m.pwv = num(docs.daily_cardiovascular_age?.[0]?.pulse_wave_velocity);
+  const moments = (docs.session ?? []).reduce((a, x) => a + Math.max(0, (Date.parse(x.end_datetime) - Date.parse(x.start_datetime)) / 60000), 0);
+  if (moments > 0) m.momentMin = Math.round(moments);
 
   const workouts = docs.workout ?? [];
   if (workouts.length) {
@@ -241,3 +247,33 @@ export function bucketHeartRate(rows: HeartRateRow[], offsetFor: (utcDay: Day) =
 }
 
 export { addDays };
+
+/** Bucket battery readings into 15-minute local-time bins per calendar day: [minute, level, onCharger]. */
+export function bucketBattery(rows: BatteryRow[], offsetFor: (utcDay: Day) => number): { day: Day; samples: [number, number, number][] }[] {
+  const byDay = new Map<Day, Map<number, [number, number]>>();
+  for (const r of rows) {
+    const t = Date.parse(r.timestamp);
+    if (!Number.isFinite(t) || !(r.level >= 0 && r.level <= 100)) continue;
+    const local = new Date(t + offsetFor(new Date(t).toISOString().slice(0, 10)) * 60000);
+    const day = local.toISOString().slice(0, 10);
+    const bin = Math.floor((local.getUTCHours() * 60 + local.getUTCMinutes()) / 15) * 15;
+    let d = byDay.get(day);
+    if (!d) byDay.set(day, (d = new Map()));
+    d.set(bin, [Math.round(r.level), r.charging || r.in_charger ? 1 : 0]); // last reading in the bin wins
+  }
+  return [...byDay.entries()]
+    .map(([day, bins]) => ({ day, samples: [...bins.entries()].sort((a, b) => a[0] - b[0]).map(([m, [l, c]]) => [m, l, c] as [number, number, number]) }))
+    .sort((a, b) => (a.day < b.day ? -1 : 1));
+}
+
+/** Per-minute METs → 288 five-minute means, the shape the rest of the day's data already uses. */
+export function met5(items: (number | null)[] | undefined, intervalSec = 60): (number | null)[] | undefined {
+  if (!items?.length) return undefined;
+  const per = Math.max(1, Math.round(300 / intervalSec));
+  const out: (number | null)[] = [];
+  for (let i = 0; i < items.length; i += per) {
+    const v = items.slice(i, i + per).filter((x): x is number => x != null);
+    out.push(v.length ? Math.round((v.reduce((a, b) => a + b, 0) / v.length) * 10) / 10 : null);
+  }
+  return out;
+}

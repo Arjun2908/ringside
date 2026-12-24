@@ -2,29 +2,46 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { RANGES, type RangeId } from "@/lib/view";
 
-export function PageHead({ title, dek, aside }: { title: string; dek?: ReactNode; aside?: ReactNode }) {
+export type Area = "today" | "sleep" | "recovery" | "stress" | "activity" | "heart" | "insight" | "together" | "you";
+
+/**
+ * Top of a page: the colored atmosphere behind it, an optional way back to the hub,
+ * the title, and one sentence that states the finding before any chart does.
+ */
+export function PageHead({ title, dek, aside, area = "insight", back }: { title: string; dek?: ReactNode; aside?: ReactNode; area?: Area; back?: { href: string; label: string } }) {
   return (
-    <header className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-      <div className="min-w-0">
+    <>
+      <div className="atmo" data-area={area} aria-hidden />
+      <header className="relative pb-1">
+        {back ? (
+          <Link href={back.href} className="mb-3 inline-flex items-center gap-1 text-sm font-medium text-ink-2 no-underline hover:text-ink lg:hidden">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M10 3L5 8l5 5" />
+            </svg>
+            {back.label}
+          </Link>
+        ) : null}
         <h1 className="text-3xl lg:text-4xl">{title}</h1>
-        {dek ? <p className="dek mt-2 text-lg leading-snug text-ink-2">{dek}</p> : null}
-      </div>
-      {aside}
-    </header>
+        {dek ? <p className="dek mt-2.5 text-lg leading-snug text-ink-2">{dek}</p> : null}
+        {aside ? <div className="mt-4">{aside}</div> : null}
+      </header>
+    </>
   );
 }
 
-/** A page section: a hairline, a heading, optional explanatory line. No boxes. */
-export function Section({ title, hint, aside, children, id }: { title: string; hint?: ReactNode; aside?: ReactNode; children: ReactNode; id?: string }) {
+/** A titled card. The unit every page is built from. */
+export function Section({ title, hint, aside, children, id, flush }: { title?: string; hint?: ReactNode; aside?: ReactNode; children: ReactNode; id?: string; flush?: boolean }) {
   return (
-    <section id={id} className="border-t border-rule py-6">
-      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-        <div className="min-w-0">
-          <h2>{title}</h2>
-          {hint ? <p className="dek mt-0.5 text-sm text-ink-2">{hint}</p> : null}
+    <section id={id} className={`card min-w-0 ${flush ? "" : "card-pad"}`}>
+      {title || aside ? (
+        <div className={`flex flex-wrap items-start justify-between gap-x-4 gap-y-2 ${flush ? "card-pad mb-0 pb-1" : "mb-4"}`}>
+          <div className="min-w-0">
+            {title ? <h2>{title}</h2> : null}
+            {hint ? <p className="dek mt-1 text-sm leading-snug text-ink-2">{hint}</p> : null}
+          </div>
+          {aside}
         </div>
-        {aside}
-      </div>
+      ) : null}
       {children}
     </section>
   );
@@ -42,25 +59,29 @@ export function RangeTabs({ current, base, params = {}, options }: { current: Ra
     <nav className="tabs" aria-label="Time range">
       {list.map((r) => (
         <Link key={r.id} href={href(r.id)} aria-current={r.id === current ? "true" : undefined} scroll={false} prefetch={false}>
-          {r.label}
+          {r.short}
         </Link>
       ))}
     </nav>
   );
 }
 
-/** A headline figure with its label and a line of context. Sits in a hairline-divided row, not a card. */
+/** A headline figure in its own small tile, with one line of context. */
 export function Stat({ label, value, sub, tone, children }: { label: string; value: ReactNode; sub?: ReactNode; tone?: "good" | "watch"; children?: ReactNode }) {
   return (
-    <div className="min-w-0 py-1">
-      <div className="text-sm text-ink-2">{label}</div>
-      <div className="mt-0.5 flex items-baseline gap-2">
-        <span className="text-2xl font-semibold leading-none tracking-tight">{value}</span>
+    <div className="tile min-w-0 p-3.5">
+      <div className="text-xs font-medium leading-tight text-ink-2">{label}</div>
+      <div className="mt-2 flex items-baseline gap-2">
+        <span className="figure-sm text-[1.6rem]">{value}</span>
         {children}
       </div>
       {sub ? (
-        <div className="mt-1 flex items-center gap-1 text-sm text-ink-2">
-          {tone ? <Mark tone={tone} /> : null}
+        <div className="mt-1.5 flex items-start gap-1 text-xs leading-snug text-ink-2">
+          {tone ? (
+            <span className="mt-px">
+              <Mark tone={tone} />
+            </span>
+          ) : null}
           <span>{sub}</span>
         </div>
       ) : null}
@@ -68,10 +89,9 @@ export function Stat({ label, value, sub, tone, children }: { label: string; val
   );
 }
 
-/** Row of stats separated by hairlines; wraps to two columns on phones. */
 export function StatRow({ children, cols = 4 }: { children: ReactNode; cols?: 2 | 3 | 4 }) {
-  const cls = cols === 2 ? "grid-cols-2" : cols === 3 ? "grid-cols-3" : "grid-cols-2 sm:grid-cols-4";
-  return <div className={`grid ${cls} gap-x-6 gap-y-5`}>{children}</div>;
+  const cls = cols === 2 ? "grid-cols-2" : cols === 3 ? "grid-cols-3" : "grid-cols-2 lg:grid-cols-4";
+  return <div className={`grid ${cls} gap-2.5`}>{children}</div>;
 }
 
 /** Status never rides on color alone: an icon shape plus the words beside it. */
@@ -101,23 +121,39 @@ export function Mark({ tone }: { tone: "good" | "watch" | "note" }) {
 
 export function Empty({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <div className="border-t border-rule py-10">
-      <p className="font-medium">{title}</p>
-      {children ? <div className="dek mt-1 text-ink-2">{children}</div> : null}
+    <div className="card card-pad py-10 text-center">
+      <p className="display text-lg">{title}</p>
+      {children ? <div className="dek mx-auto mt-1.5 text-ink-2">{children}</div> : null}
     </div>
   );
 }
 
-/** Small bar showing where a value sits against your normal range (±2 SD shown, ±1 SD shaded). */
+/** Where a value sits in your normal range: the pill is ±1 SD, the dot is today. */
 export function ZBar({ z, verdict }: { z: number | null; verdict: -1 | 0 | 1 }) {
   const pos = z == null ? 50 : 50 + Math.max(-2.4, Math.min(2.4, z)) * 20;
   const color = verdict > 0 ? "var(--good)" : verdict < 0 ? "var(--warn)" : "var(--ink-2)";
   return (
     <div className="relative h-4 w-full min-w-16" aria-hidden>
-      <div className="absolute inset-x-0 top-1/2 h-px bg-[var(--axis)]" />
-      <div className="absolute top-1 bottom-1 rounded-sm bg-[var(--muted)] opacity-40" style={{ left: "30%", right: "30%" }} />
-      <div className="absolute top-0 bottom-0 w-px bg-[var(--axis)]" style={{ left: "50%" }} />
-      <div className="absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[var(--plane)]" style={{ left: `${pos}%`, background: color }} />
+      <div className="absolute inset-x-0 top-1/2 h-[3px] -translate-y-1/2 rounded-full bg-[var(--wash)]" />
+      <div className="absolute top-1/2 h-[7px] -translate-y-1/2 rounded-full bg-[var(--muted)] opacity-60" style={{ left: "30%", right: "30%" }} />
+      <div className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[var(--plane)]" style={{ left: `calc(6px + (100% - 12px) * ${(pos / 100).toFixed(3)})`, background: color }} />
     </div>
+  );
+}
+
+/** A row that leads somewhere: used in hubs and settings lists. */
+export function RowLink({ href, title, detail, icon, trailing }: { href: string; title: string; detail?: ReactNode; icon?: ReactNode; trailing?: ReactNode }) {
+  return (
+    <Link href={href} className="pressable flex items-center gap-3 rounded-[var(--r-md)] px-3 py-3">
+      {icon ? <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-wash text-ink">{icon}</span> : null}
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold leading-tight">{title}</span>
+        {detail ? <span className="mt-0.5 block truncate text-sm text-ink-2">{detail}</span> : null}
+      </span>
+      {trailing}
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="var(--ink-3)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="shrink-0">
+        <path d="M6 3l5 5-5 5" />
+      </svg>
+    </Link>
   );
 }

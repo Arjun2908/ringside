@@ -6,7 +6,8 @@ import { fmtDay } from "@/lib/dates";
 import { getDb } from "@/lib/db";
 import { metricFmt } from "@/lib/fmt";
 import { requireUser } from "@/lib/session";
-import { loadHeartHourly } from "@/lib/store";
+import { loadHeart, loadHeartHourly } from "@/lib/store";
+import { addDays } from "@/lib/dates";
 import { loadView, parseRange, sliceCol, windowFor } from "@/lib/view";
 
 export const metadata = { title: "Heart" };
@@ -18,7 +19,7 @@ export default async function Heart({ searchParams }: { searchParams: Promise<Re
   const user = await requireUser();
   const view = await loadView(user);
   const s = view.series;
-  if (!s.days.length) return (<><PageHead title="Heart" /><Empty title="No data yet" /></>);
+  if (!s.days.length) return (<><PageHead title="Heart" area="heart" back={{ href: "/body", label: "Body" }} /><Empty title="No data yet" /></>);
   const range = parseRange(q.range, "30");
   const w = windowFor(view, range);
   const u = view.units;
@@ -33,6 +34,11 @@ export default async function Heart({ searchParams }: { searchParams: Promise<Re
   const realAge = user.profile?.age ?? null;
   const vt = trend(vo2.filter((v) => v != null));
   const dayHr = sliceCol(s.col("dayHr"), w);
+  // What your heart was doing, by Oura's own label for each reading (last 14 days).
+  const recent = await loadHeart(await getDb(), user.id, addDays(w.days[w.days.length - 1], -13), w.days[w.days.length - 1]);
+  const SOURCES = ["Awake", "Workout", "Resting", "Asleep", "Live reading", "Moment"];
+  const bySource = SOURCES.map((name, k) => { const v = recent.flatMap((d) => d.samples.filter((x) => x[2] === k).map((x) => x[1])); return { name, n: v.length, avg: mean(v), max: v.length ? Math.max(...v) : null, min: v.length ? Math.min(...v) : null }; }).filter((x) => x.n >= 6);
+  const pwv = s.col("pwv");
 
   const dek = typical.length
     ? `Across a typical day your heart rate bottoms out around ${HOURS[trough]} at ${Math.round(byHour[trough]!)} bpm and peaks around ${HOURS[peak]} at ${Math.round(byHour[peak]!)} bpm.`
@@ -40,7 +46,7 @@ export default async function Heart({ searchParams }: { searchParams: Promise<Re
 
   return (
     <>
-      <PageHead title="Heart" dek={dek} aside={<RangeTabs current={range.id} base="/heart" options={["14", "30", "90", "180", "365", "all"]} />} />
+      <PageHead title="Heart" area="heart" back={{ href: "/body", label: "Body" }} dek={dek} aside={<RangeTabs current={range.id} base="/heart" options={["14", "30", "90", "180", "365", "all"]} />} />
       <StatRow>
         <Stat label="Daytime heart rate" value={mean(dayHr) != null ? `${Math.round(mean(dayHr)!)} bpm` : "–"} sub="awake average" />
         <Stat label="Lowest overnight" value={mean(sliceCol(s.col("lowHr"), w)) != null ? `${mean(sliceCol(s.col("lowHr"), w))!.toFixed(1)} bpm` : "–"} sub="average of nightly lows" />
@@ -48,7 +54,6 @@ export default async function Heart({ searchParams }: { searchParams: Promise<Re
         <Stat label="Cardiovascular age" value={ageNow ?? "–"} sub={ageNow != null && realAge != null ? (ageNow === realAge ? "same as your age" : `${Math.abs(realAge - ageNow)} yr ${ageNow < realAge ? "younger" : "older"} than you`) : "Oura's estimate"} tone={ageNow != null && realAge != null && ageNow < realAge ? "good" : undefined} />
       </StatRow>
 
-      <div className="mt-6" />
       {gridDays.length >= 3 ? (
         <>
           <Section title="Around the clock" hint={`Average heart rate for each hour, one column per day${hourly.length > 60 ? " (latest 60 days)" : ""}. Night runs across the top; workouts stand out as the strongest blocks.`}>
@@ -78,7 +83,28 @@ export default async function Heart({ searchParams }: { searchParams: Promise<Re
         <LineChart days={w.days} fmt={metricFmt("dayHr", u)} height={200} series={[{ name: "Daily", color: "var(--s8)", kind: "dots", values: dayHr }, { name: "7-day average", color: "var(--s8)", values: sliceCol(rolling(s.col("dayHr"), 7, 4), w) }]} />
       </Section>
 
-      <div className="grid gap-x-10 lg:grid-cols-2">
+      {bySource.length ? (
+        <Section title="By what you were doing" hint="Average heart rate for each kind of reading Oura takes, over the last two weeks.">
+          <div className="overflow-x-auto">
+            <table className="data">
+              <thead><tr><th>State</th><th className="r">Average</th><th className="r">Lowest</th><th className="r">Highest</th><th className="r hidden sm:table-cell">Time</th></tr></thead>
+              <tbody>
+                {bySource.map((x) => (
+                  <tr key={x.name}><td>{x.name}</td><td className="r font-semibold">{Math.round(x.avg!)} bpm</td><td className="r">{x.min}</td><td className="r">{x.max}</td><td className="r hidden text-ink-2 sm:table-cell">{Math.round((x.n * 5) / 60)} h</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Section>
+      ) : null}
+
+      {s.last("pwv") >= 0 ? (
+        <Section title="Pulse wave velocity" hint="How fast each pulse travels along your arteries, in metres per second. Slower means more elastic arteries; it is what Oura's cardiovascular age is built on. Whole history.">
+          <LineChart days={s.days} fmt={metricFmt("pwv", u)} height={190} series={[{ name: "Pulse wave velocity", color: "var(--c-heart)", values: pwv, connect: true }]} />
+        </Section>
+      ) : null}
+
+      <div className="grid gap-3.5 lg:grid-cols-2 lg:gap-4">
         <Section title="VO2 max" hint="Whole history. Oura updates this estimate every few days.">
           {s.last("vo2") >= 0 ? <LineChart days={s.days} fmt={metricFmt("vo2", u)} height={190} series={[{ name: "VO2 max", color: "var(--s1)", values: vo2, connect: true, step: true }]} /> : <p className="text-ink-2">No estimate yet. Oura needs a few tracked walks or runs.</p>}
         </Section>

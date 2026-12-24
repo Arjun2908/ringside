@@ -6,7 +6,7 @@ import { RangeChart } from "@/components/charts/RangeChart";
 import { MeterList } from "@/components/Meters";
 import { Empty, PageHead, RangeTabs, Section, Stat, StatRow } from "@/components/ui";
 import { bucket, unitNote } from "@/lib/aggregate";
-import { bedtimeBins, mean, regularity, sleepDebt, socialJetLag, weekdayProfile } from "@/lib/analytics";
+import { bedtimeBins, mean, regularity, rolling, sleepDebt, socialJetLag, weekdayProfile } from "@/lib/analytics";
 import { WEEKDAYS, addDays, fmtClock, fmtDay, fmtDuration } from "@/lib/dates";
 import { metricFmt } from "@/lib/fmt";
 import { requireUser } from "@/lib/session";
@@ -21,7 +21,7 @@ export default async function Sleep({ searchParams }: { searchParams: Promise<Re
   const user = await requireUser();
   const view = await loadView(user);
   const s = view.series;
-  if (s.last("totalSleep") < 0) return (<><PageHead title="Sleep" /><Empty title="No sleep data yet">Nights appear here once your ring has synced through the Oura app.</Empty></>);
+  if (s.last("totalSleep") < 0) return (<><PageHead title="Sleep" area="sleep" back={{ href: "/body", label: "Body" }} /><Empty title="No sleep data yet">Nights appear here once your ring has synced through the Oura app.</Empty></>);
   const range = parseRange(q.range);
   const w = windowFor(view, range);
   const u = view.units;
@@ -58,16 +58,15 @@ export default async function Sleep({ searchParams }: { searchParams: Promise<Re
 
   return (
     <>
-      <PageHead title="Sleep" dek={dek} aside={<RangeTabs current={range.id} base="/sleep" />} />
+      <PageHead title="Sleep" area="sleep" back={{ href: "/body", label: "Body" }} dek={dek} aside={<RangeTabs current={range.id} base="/sleep" />} />
 
       <StatRow>
         <Stat label="Average sleep" value={avg != null ? fmtDuration(avg) : "–"} sub={`need ${fmtDuration(need)}${view.need.basis === "data" ? ", from your data" : view.need.basis === "set" ? ", set by you" : ", default"}`} />
-        <Stat label="Sleep debt now" value={debtNow != null ? fmtDuration(debtNow) : "–"} sub={debtNow != null && debtNow < 30 ? "nothing owed" : "recent nights weigh most"} tone={debtNow != null ? (debtNow < 30 ? "good" : debtNow >= 150 ? "watch" : undefined) : undefined} />
+        <Stat label="Sleep debt now" value={debtNow != null ? (debtNow < 15 ? "None" : fmtDuration(debtNow)) : "–"} sub={debtNow != null && debtNow < 30 ? "nothing owed" : "recent nights weigh most"} tone={debtNow != null ? (debtNow < 30 ? "good" : debtNow >= 150 ? "watch" : undefined) : undefined} />
         <Stat label="Regularity" value={reg.sri ?? "–"} sub={reg.bedSd != null ? `bedtime varies ±${fmtDuration(reg.bedSd)}` : "of 100"} tone={reg.sri != null ? (reg.sri >= 85 ? "good" : reg.sri < 65 ? "watch" : undefined) : undefined} />
         <Stat label="Weekend shift" value={sjl ? fmtDuration(sjl.minutes, { signed: true }) : "–"} sub={sjl ? `${sjl.minutes > 0 ? "later" : "earlier"} on free days` : "needs a few weekends"} tone={sjl && Math.abs(sjl.minutes) >= 90 ? "watch" : undefined} />
       </StatRow>
 
-      <div className="mt-6" />
       <Section title="What your nights are made of" hint={`Time in each stage. The dashed line is your need. ${unitNote(b.unit)}`}>
         <BarChart
           labels={b.labels}
@@ -85,11 +84,11 @@ export default async function Sleep({ searchParams }: { searchParams: Promise<Re
       </Section>
 
       <Section title="Sleep ledger" hint={`Every night adds what you missed against ${fmtDuration(need)}; a long night pays back up to 90 minutes; old debt fades about 15% a day. A running balance, not a medical measure.`}>
-        <LineChart days={w.days} fmt={{ kind: "duration" }} height={190} domain={[0, null]} series={[{ name: "Sleep debt", color: "var(--s1)", kind: "area", values: sliceCol(ledger.map((p) => p.debt), w) }]} />
+        <LineChart days={w.days} fmt={{ kind: "duration" }} height={190} domain={[0, null]} series={[{ name: "Sleep debt", color: "var(--c-sleep)", kind: "area", values: sliceCol(ledger.map((p) => p.debt), w) }]} />
       </Section>
 
       <Section title="When you sleep" hint={b.unit === "day" ? "Each bar runs from getting into bed to getting up." : `Average bedtime to average wake time. ${unitNote(b.unit)}`}>
-        <RangeChart days={b.labels} series={[{ name: "In bed", color: "var(--s1)", start: b.group(col("bedStart")), end: b.group(col("bedEnd")) }]} />
+        <RangeChart days={b.labels} series={[{ name: "In bed", color: "var(--c-sleep)", start: b.group(col("bedStart")), end: b.group(col("bedEnd")) }]} />
         <div className="mt-5 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
           <Stat label="Typical bedtime" value={reg.bedMean != null ? fmtClock(reg.bedMean) : "–"} sub={reg.bedSd != null ? `±${fmtDuration(reg.bedSd)}` : undefined} />
           <Stat label="Typical wake" value={reg.wakeMean != null ? fmtClock(reg.wakeMean) : "–"} sub={reg.wakeSd != null ? `±${fmtDuration(reg.wakeSd)}` : undefined} />
@@ -117,9 +116,9 @@ export default async function Sleep({ searchParams }: { searchParams: Promise<Re
         </Section>
       ) : null}
 
-      <div className="grid gap-x-10 lg:grid-cols-2">
+      <div className="grid gap-3.5 lg:grid-cols-2 lg:gap-4">
         <Section title="By day of the week" hint="Average sleep on the night ending each day.">
-          <BarChart labels={WEEKDAYS} fmt={{ kind: "duration" }} height={190} stacks={[{ name: "Average sleep", color: "var(--s1)", values: wd.map((x) => x.mean) }]} refs={[{ y: need, label: "Need" }]} />
+          <BarChart labels={WEEKDAYS} fmt={{ kind: "duration" }} height={190} stacks={[{ name: "Average sleep", color: "var(--c-sleep)", values: wd.map((x) => x.mean) }]} refs={[{ y: need, label: "Need" }]} />
         </Section>
         {contribItems.length ? (
           <Section title="What held your score back" hint="Oura's sleep-score contributors, averaged over this period, weakest first.">
@@ -127,6 +126,15 @@ export default async function Sleep({ searchParams }: { searchParams: Promise<Re
           </Section>
         ) : null}
       </div>
+
+      {col("bdi").some((v) => v != null) ? (
+        <Section title="Breathing through the night" hint="Oura's breathing disturbance index counts dips in blood oxygen while you sleep; lower is calmer. Shown beside average overnight oxygen.">
+          <div className="grid gap-6 lg:grid-cols-2">
+            <LineChart title="Breathing disturbance" days={w.days} fmt={metricFmt("bdi", u)} domain={[0, null]} height={170} series={[{ name: "Nightly", color: "var(--c-sleep)", kind: "dots", values: col("bdi") }, { name: "7-night average", color: "var(--c-sleep)", values: sliceCol(rolling(s.col("bdi"), 7), w) }]} />
+            <LineChart title="Blood oxygen" days={w.days} fmt={metricFmt("spo2", u)} height={170} series={[{ name: "Nightly", color: "var(--c-insight)", kind: "dots", values: col("spo2") }, { name: "7-night average", color: "var(--c-insight)", values: sliceCol(rolling(s.col("spo2"), 7), w) }]} />
+          </div>
+        </Section>
+      ) : null}
 
       <Section
         title={`Night of ${fmtDay(addDays(night, -1), { weekday: true })}`}
@@ -140,7 +148,7 @@ export default async function Sleep({ searchParams }: { searchParams: Promise<Re
         }
         id="night"
       >
-        {detail ? <Hypnogram phases={detail.phases} startMin={detail.startMin} hr={detail.hr} hrv={detail.hrv} /> : <p className="text-ink-2">No stage data for this night.</p>}
+        {detail ? <Hypnogram phases={detail.phases} startMin={detail.startMin} hr={detail.hr} hrv={detail.hrv} movement={detail.movement} /> : <p className="text-ink-2">No stage data for this night.</p>}
       </Section>
     </>
   );

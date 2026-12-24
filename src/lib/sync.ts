@@ -2,15 +2,17 @@ import { and, eq, isNull, lt, or } from "drizzle-orm";
 import type { DB } from "./db";
 import { oauthTokens, syncState, users } from "./db/schema";
 import { addDays, parseLocal, toDay, type Day } from "./dates";
-import { bucketHeartRate } from "./derive";
+import { bucketBattery, bucketHeartRate } from "./derive";
 import { OuraAuthError, OuraClient, OuraForbiddenError, type Fetcher } from "./oura/client";
 import { getAccessToken } from "./oura/tokens";
 import { DOC_TYPE_KEYS, type DocType } from "./oura/types";
-import { deleteDocument, rebuildDays, upsertDocuments, upsertHeartDays } from "./store";
+import { deleteDocument, rebuildDays, upsertBatteryDays, upsertDocuments, upsertHeartDays, upsertRaw } from "./store";
 
 const WINDOW_DAYS = 30;
 const SKIP_RETRY_DAYS = 7;
 const HEART_CHUNK_DAYS = 14;
+/** Battery history is only useful recent; older windows skip it to keep the backfill light. */
+const BATTERY_KEEP_DAYS = 90;
 const HARD_FLOOR: Day = "2015-01-01";
 const LOCK_MS = 120_000;
 
@@ -29,6 +31,8 @@ export type SyncStatus = {
 export interface SyncSource {
   collection(type: DocType, start: Day, end: Day): Promise<Record<string, unknown>[]>;
   heartRate(startIso: string, endIso: string): Promise<import("./oura/types").HeartRateRow[]>;
+  batteryLevel?(startIso: string, endIso: string): Promise<import("./oura/types").BatteryRow[]>;
+  ringConfigurations?(): Promise<import("./oura/types").RingConfigDoc[]>;
 }
 
 /** Run tasks with at most `n` in flight; Oura rate-limits per token, so we stay polite. */
@@ -117,6 +121,36 @@ export async function syncWindow(
       if (e instanceof OuraAuthError) throw e;
       if (e instanceof OuraForbiddenError) nextSkipped.heartrate = today;
       else throw e;
+    }
+  }
+
+  // Ring battery and hardware: optional extras, never allowed to fail a sync.
+  const skipFor = (k: string) => Boolean(nextSkipped[k] && addDays(nextSkipped[k], SKIP_RETRY_DAYS) > today);
+  if (src.batteryLevel && end >= addDays(today, -BATTERY_KEEP_DAYS) && !skipFor("ring_battery_level")) {
+    try {
+      const from = start > addDays(today, -BATTERY_KEEP_DAYS) ? addDays(start, -1) : addDays(today, -BATTERY_KEEP_DAYS);
+      const rows: Awaited<ReturnType<NonNullable<SyncSource["batteryLevel"]>>> = [];
+      const last = addDays(end, 2);
+      for (let a = from; a < last; a = addDays(a, HEART_CHUNK_DAYS)) {
+        const b = addDays(a, HEART_CHUNK_DAYS) < last ? addDays(a, HEART_CHUNK_DAYS) : last;
+        rows.push(...(await src.batteryLevel(`${a}T00:00:00+00:00`, `${b}T00:00:00+00:00`)));
+      }
+      delete nextSkipped.ring_battery_level;
+      const known = [...tz.entries()].sort((x, y) => (x[0] < y[0] ? -1 : 1));
+      const fallback = known.length ? known[known.length - 1][1] : 0;
+      await upsertBatteryDays(db, userId, bucketBattery(rows, (d) => tz.get(d) ?? tz.get(addDays(d, 1)) ?? tz.get(addDays(d, -1)) ?? fallback).filter((b) => b.day >= start && b.day <= end));
+    } catch (e) {
+      if (e instanceof OuraAuthError) throw e;
+      nextSkipped.ring_battery_level = today;
+    }
+  }
+  if (src.ringConfigurations && end >= addDays(today, -1) && !skipFor("ring_configuration")) {
+    try {
+      await upsertRaw(db, userId, "ring_configuration", (await src.ringConfigurations()) as unknown as Record<string, unknown>[], (d) => String(d.set_up_at ?? "").slice(0, 10) || "0000-00-00");
+      delete nextSkipped.ring_configuration;
+    } catch (e) {
+      if (e instanceof OuraAuthError) throw e;
+      nextSkipped.ring_configuration = today;
     }
   }
 

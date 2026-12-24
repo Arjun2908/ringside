@@ -1,11 +1,11 @@
 import { eq, inArray } from "drizzle-orm";
 import type { DB } from "../db";
-import { daily, documents, experiments, heartDays, households, syncState, users } from "../db/schema";
+import { batteryDays, daily, documents, experiments, heartDays, households, syncState, users } from "../db/schema";
 import { addDays, toDay } from "../dates";
-import { bucketHeartRate } from "../derive";
+import { bucketBattery, bucketHeartRate } from "../derive";
 import { randomToken } from "../crypto";
 import type { DocType } from "../oura/types";
-import { rebuildDays, upsertDocuments, upsertHeartDays } from "../store";
+import { rebuildDays, upsertBatteryDays, upsertDocuments, upsertHeartDays, upsertRaw } from "../store";
 import { generateDemo, PERSONAS } from "./generate";
 
 const DEMO_DAYS = 760;
@@ -25,7 +25,7 @@ export async function ensureDemo(db: DB, opts: { days?: number } = {}): Promise<
   }
   const oldIds = existing.map((u) => u.id);
   if (oldIds.length) {
-    for (const t of [documents, daily, heartDays, experiments, syncState]) await db.delete(t).where(inArray(t.userId, oldIds));
+    for (const t of [documents, daily, heartDays, batteryDays, experiments, syncState]) await db.delete(t).where(inArray(t.userId, oldIds));
     await db.delete(users).where(inArray(users.id, oldIds));
   }
 
@@ -47,6 +47,8 @@ export async function ensureDemo(db: DB, opts: { days?: number } = {}): Promise<
     const hd = bucketHeartRate(data[p.key].heart, (d) => tz.get(d) ?? tz.get(addDays(d, 1)) ?? -300);
     await upsertHeartDays(db, u.id, hd.slice(1, -1).concat(hd.slice(-1)));
     hd.forEach((h) => touched.add(h.day));
+    await upsertBatteryDays(db, u.id, bucketBattery(data[p.key].battery, (d) => tz.get(d) ?? tz.get(addDays(d, 1)) ?? -300).slice(1));
+    await upsertRaw(db, u.id, "ring_configuration", data[p.key].rings as unknown as Record<string, unknown>[], (d) => String(d.set_up_at ?? "").slice(0, 10));
     await rebuildDays(db, u.id, touched);
     await db.insert(syncState).values({ userId: u.id, backfillDone: true, earliestDay: addDays(today, -(opts.days ?? DEMO_DAYS) + 1), lastSyncAt: new Date() }).onConflictDoUpdate({ target: syncState.userId, set: { lastSyncAt: new Date(), backfillDone: true } });
     if (p.key === "a") {

@@ -26,7 +26,7 @@ export default async function Experiments() {
 
   return (
     <>
-      <PageHead title="Experiments" dek="Change one thing, note the date, and see whether your numbers moved by more than they wobble on their own." />
+      <PageHead title="Experiments" area="insight" back={{ href: "/insights", label: "Insights" }} dek="Change one thing, note the date, and see whether your numbers moved by more than they wobble on their own." />
 
       {list.map((ex) => {
         const res = experimentResult(s, ex.startDay, ex.endDay);

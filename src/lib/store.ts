@@ -1,8 +1,8 @@
 import { and, between, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import type { DB } from "./db";
-import { daily, documents, heartDays } from "./db/schema";
+import { batteryDays, daily, documents, heartDays } from "./db/schema";
 import { addDays, type Day } from "./dates";
-import { buildDaily, docDays, type DayDocs, type HeartDay } from "./derive";
+import { buildDaily, docDays, met5, type DayDocs, type HeartDay } from "./derive";
 import type { DailyMetrics } from "./metrics";
 import { DOC_TYPE_KEYS, type DocType } from "./oura/types";
 
@@ -16,7 +16,11 @@ function slim(type: DocType, doc: Record<string, unknown>): Record<string, unkno
     return rest;
   }
   if (type === "daily_activity") {
-    const rest = { ...doc };
+    // The per-minute MET series is 1,440 numbers a day; keep it as 288 five-minute means.
+    const rest: Record<string, unknown> = { ...doc };
+    const met = doc.met as { interval?: number; items?: (number | null)[] } | null | undefined;
+    const compact = met5(met?.items, met?.interval ?? 60);
+    if (compact) rest.met_5min = compact;
     delete rest.met;
     return rest;
   }
@@ -145,4 +149,29 @@ export async function loadHeartHourly(db: DB, userId: string, from: Day, to: Day
     .from(heartDays)
     .where(and(eq(heartDays.userId, userId), between(heartDays.day, from, to)))
     .orderBy(heartDays.day);
+}
+
+export async function upsertBatteryDays(db: DB, userId: string, days: { day: Day; samples: [number, number, number][] }[]): Promise<void> {
+  for (const part of chunk(days, 40)) {
+    await db
+      .insert(batteryDays)
+      .values(part.map((d) => ({ userId, day: d.day, samples: d.samples })))
+      .onConflictDoUpdate({ target: [batteryDays.userId, batteryDays.day], set: { samples: sql`excluded.samples` } });
+  }
+}
+
+export async function loadBattery(db: DB, userId: string, from: Day, to: Day) {
+  return db.select({ day: batteryDays.day, samples: batteryDays.samples }).from(batteryDays).where(and(eq(batteryDays.userId, userId), between(batteryDays.day, from, to))).orderBy(batteryDays.day);
+}
+
+/** Documents that are not tied to a day's metrics (ring hardware). Stored beside the rest, keyed by type. */
+export async function upsertRaw(db: DB, userId: string, type: string, docs: Record<string, unknown>[], dayOf: (d: Record<string, unknown>) => string): Promise<void> {
+  const rows = docs.filter((d) => typeof d.id === "string").map((d) => ({ userId, type, docId: d.id as string, day: dayOf(d), data: d }));
+  if (!rows.length) return;
+  await db.insert(documents).values(rows).onConflictDoUpdate({ target: [documents.userId, documents.type, documents.docId], set: { data: sql`excluded.data`, day: sql`excluded.day`, updatedAt: sql`now()` } });
+}
+
+export async function loadRaw<T>(db: DB, userId: string, type: string): Promise<T[]> {
+  const rows = await db.select({ data: documents.data }).from(documents).where(and(eq(documents.userId, userId), eq(documents.type, type))).orderBy(documents.day);
+  return rows.map((r) => r.data as T);
 }

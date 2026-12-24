@@ -1,10 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { and, eq } from "drizzle-orm";
 import { getDb } from "@/lib/db";
-import { daily, documents, experiments, heartDays, oauthTokens, syncState, users, type SharingKey, type UserSettings } from "@/lib/db/schema";
+import { batteryDays, daily, documents, experiments, heartDays, oauthTokens, syncState, users, type SharingKey, type UserSettings } from "@/lib/db/schema";
 import { ensureInvite, joinHousehold, leaveHousehold, SHARING } from "@/lib/household";
 import { clearSession, requireUser } from "@/lib/session";
 
@@ -86,8 +87,14 @@ export async function deleteEverything(form: FormData) {
   if (user.isDemo) redirect("/settings");
   if (String(form.get("confirm") ?? "").trim().toLowerCase() !== "delete") redirect("/settings?delete=unconfirmed");
   const db = await getDb();
-  for (const t of [documents, daily, heartDays, experiments, syncState, oauthTokens]) await db.delete(t).where(eq(t.userId, user.id));
+  for (const t of [documents, daily, heartDays, batteryDays, experiments, syncState, oauthTokens]) await db.delete(t).where(eq(t.userId, user.id));
   await db.delete(users).where(eq(users.id, user.id));
   await clearSession();
   redirect("/signin?deleted=1");
+}
+
+export async function setTheme(form: FormData) {
+  const t = String(form.get("theme"));
+  (await cookies()).set("rs_theme", t === "light" || t === "auto" ? t : "dark", { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
+  revalidatePath("/", "layout");
 }
